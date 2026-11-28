@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GERMINATE</title>
+<style>
+  :root{--bg:#16123a;--ink:#e8e6f5;--muted:#a9a3d6;--btn:#6C5EB5}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+  h1{font-size:36px;letter-spacing:.12em;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 16px}
+  .screen{position:relative;width:100%;aspect-ratio:392/272;background:#000;border-radius:6px;overflow:hidden}
+  canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+  #go{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;font:inherit;font-size:18px;
+      background:var(--btn);color:#fff;border:0;padding:14px 22px;border-radius:4px;cursor:pointer}
+  #go[hidden]{display:none}
+  .row{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:13px}
+  a{color:#70A4B2}
+</style>
+</head>
+<body>
+<main>
+  <h1>GERMINATE</h1>
+  <p class="sub">A 256-byte Commodore 64 intro, running here in an emulator.</p>
+  <div class="screen">
+    <canvas id="scr" width="392" height="272" aria-label="Commodore 64 screen"></canvas>
+    <button id="go" disabled>loading…</button>
+  </div>
+  <div class="row">
+    <span id="status">—</span>
+    <a id="dl" href="#" download>download the .prg</a>
+  </div>
+</main>
+<script src="emu/emu.js"></script>
+<script>
+(async () => {
+  const params = new URLSearchParams(location.search);
+  const prgName = (params.get('prg') || 'hello').replace(/[^a-z0-9_-]/gi, '');
+  const prgUrl = 'prg/' + prgName + '.prg';
+  const status = document.getElementById('status');
+  const go = document.getElementById('go');
+  document.getElementById('dl').href = prgUrl;
+
+  const get = async url => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(url + ': HTTP ' + r.status);
+    return new Uint8Array(await r.arrayBuffer());
+  };
+
+  let M, roms, prg;
+  try {
+    [M, roms, prg] = await Promise.all([
+      GerminateEmu(),
+      Promise.all(['roms/chargen.bin', 'roms/basic.bin', 'roms/kernal.bin'].map(get)),
+      get(prgUrl),
+    ]);
+  } catch (e) {
+    status.textContent = 'error: ' + e.message;
+    go.textContent = 'failed to load';
+    return;
+  }
+  status.textContent = prgName + '.prg · ' + prg.length + ' bytes';
+  go.textContent = '▶ PLANT';
+  go.disabled = false;
+
+  const cv = document.getElementById('scr'), g = cv.getContext('2d');
+  let ac, img, readPos = 0, last = 0;
+
+  function start() {
+    go.hidden = true;
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    roms.forEach((r, i) => M.HEAPU8.set(r, M._emu_rom_ptr(i)));
+    M._emu_init(ac.sampleRate);
+    M.HEAPU8.set(prg, M._emu_prg_ptr());
+    M._emu_start(prg.length);
+
+    // audio: read the ring the emulator fills
+    const ringPtr = M._emu_ring_ptr() >> 2, size = M._emu_ring_size();
+    readPos = M._emu_ring_w();
+    const node = ac.createScriptProcessor(2048, 0, 1);
+    node.onaudioprocess = ev => {
+      const out = ev.outputBuffer.getChannelData(0);
+      const w = M._emu_ring_w();
+      if (w - readPos > size / 2) readPos = w - 4096;   // fell too far behind: skip ahead
+      const ring = M.HEAPF32;
+      for (let i = 0; i < out.length; i++) {
+        if (readPos < w) { out[i] = ring[ringPtr + (readPos & (size - 1))]; readPos++; }
+        else out[i] = 0;
+      }
+    };
+    node.connect(ac.destination);
+
+    // video: advance the emulator by the real time elapsed
+    last = performance.now();
+    const frame = now => {
+      // the rAF timestamp can be earlier than `last`: never pass a negative time
+      // (in C it becomes a huge uint32 and the emulator freezes running for "hours")
+      const dt = Math.max(0, Math.min(50, now - last)); last = now;
+      if (dt > 0) M._emu_exec(Math.round(dt * 1000));
+      const p = M._emu_video(), w = M._emu_video_w(), h = M._emu_video_h();
+      if (!img || img.width !== w || img.height !== h) {
+        cv.width = w; cv.height = h; img = g.createImageData(w, h);
+      }
+      img.data.set(M.HEAPU8.subarray(p, p + w * h * 4));
+      g.putImageData(img, 0, 0);
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+  go.addEventListener('click', start);
+  window.__germinate = { M, peek: a => M._emu_peek(a), ringW: () => M._emu_ring_w() }; // for tests
+})();
+</script>
+</body>
+</html>
