@@ -4,7 +4,8 @@
 #   make capture P=hello SID=8580
 #                       run with no window for ~6 s, save build/<P>-<SID>.wav and .png
 #   make emu            build the browser emulator (docs/emu/emu.js)
-#   make roms           copy the C64 ROMs from VICE into docs/roms (local testing only)
+#   make openroms       copy the free MEGA65 Open ROMs into docs/open-roms (used by the site)
+#   make roms           copy the Commodore ROMs from VICE into docs/roms (local only, ?roms=original)
 #   make web P=hello    copy the .prg into docs/prg
 
 ASM     ?= 64tass
@@ -28,12 +29,17 @@ build/%.prg: src/%.asm tools/size.py
 	$(ASM) --cbm-prg -q -o $@ -l build/$*.labels -L build/$*.lst $<
 	python3 tools/size.py $@ build/$*.labels --limit $(LIMIT)
 
+# ROMS=open runs VICE with the Open ROMs instead of its built-in Commodore ROMs
+OPEN := third_party/open-roms/bin
+VICE_ROMARGS_open := -kernal $(OPEN)/kernal_generic.rom -basic $(OPEN)/basic_generic.rom -chargen $(OPEN)/chargen_openroms.rom
+VICE_ROMARGS := $(VICE_ROMARGS_$(ROMS))
+
 run: build/$(P).prg
-	$(VICE) -default -autostartprgmode 1 -sidenginemodel $(SIDMODEL_$(SID)) -autostart $<
+	$(VICE) -default $(VICE_ROMARGS) -autostartprgmode 1 -sidenginemodel $(SIDMODEL_$(SID)) -autostart $<
 
 # ~985248 cycles per second on PAL
 capture: build/$(P).prg
-	$(VICE) -default -console -sound -autostartprgmode 1 \
+	$(VICE) -default $(VICE_ROMARGS) -console -sound -autostartprgmode 1 \
 	  -sidenginemodel $(SIDMODEL_$(SID)) \
 	  -sounddev wav -soundarg build/$(P)-$(SID).wav \
 	  -limitcycles $$(( $(SECONDS) * 985248 )) \
@@ -61,6 +67,19 @@ docs/emu/emu.js: web/emu.c | third_party/chips
 	  -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPF32,HEAPU32
 	cp third_party/chips/LICENSE docs/emu/LICENSE-chips.txt
 
+# Free replacement ROMs (MEGA65 Open ROMs, LGPL-3), used by the published site
+OPENROMS_URL ?= https://github.com/MEGA65/open-roms.git
+OPENROMS_REV ?= ad178dbe4d48cd6a317737a8e0e7e662f7e33d32
+third_party/open-roms:
+	git clone $(OPENROMS_URL) $@
+	git -C $@ checkout -q $(OPENROMS_REV)
+
+openroms: | third_party/open-roms
+	@mkdir -p docs/open-roms
+	cp third_party/open-roms/bin/kernal_generic.rom third_party/open-roms/bin/basic_generic.rom \
+	   third_party/open-roms/bin/chargen_openroms.rom docs/open-roms/
+	cp third_party/open-roms/LICENSE third_party/open-roms/COPYING third_party/open-roms/COPYING.LESSER docs/open-roms/
+
 # Commodore ROMs copied from VICE, for local testing only (do not publish: D7)
 VICE_ROMS ?= /opt/homebrew/share/vice/C64
 roms:
@@ -72,4 +91,4 @@ roms:
 clean:
 	rm -rf build
 
-.PHONY: all run capture web emu roms clean
+.PHONY: all run capture web emu openroms roms clean

@@ -94,7 +94,7 @@ The budget is reviewed every phase with `tools/size.py`.
 - VICE (8580): the border changes, and the WAV has a pulse every ~0.53 s.
 - Browser: option A (floooh/chips, commit `7ef8776`) built into `docs/emu/emu.js` (114 KB, single file). `docs/index.html?prg=hello` loads the real `.prg`; tested in headless Chrome with `tools/browser-test.mjs`: the border cycles (black → white → cyan → purple) and there is sound (peak 0.2).
 - Bug found and fixed: the first `requestAnimationFrame` frame can have a negative time delta, which becomes a huge `uint32` in C and freezes the page.
-- Open: (1) the floooh SID is a single model based on tedplay, with a simple filter; compare it with VICE's reSID in Phase 1, once there is real filtering. (2) ROMs (D7).
+- Open: the floooh SID is a single model based on tedplay, with a simple filter; compare it with VICE's reSID in Phase 1, once there is real filtering. ROMs: solved with D7.
 
 **Phase 1: clock and sound**
 - 60 Hz IRQ, 16-bit clock, shadow of the 25 SID registers.
@@ -136,7 +136,7 @@ The budget is reviewed every phase with `tools/size.py`.
 - **D4. Competition:** Lovebyte (online party dedicated to sizecoding, with a 256-byte C64 category) or Revision. Check dates and size rules.
 - **D5. Licence:** open source (e.g. MIT, or CC BY-NC-SA like the original) or binary only. Until decided, the repository has no licence (all rights reserved), except the bundled emulator, which keeps its zlib licence.
 - **D6. Alpenglow Neon palette** in the FLOWER section: yes/no.
-- **D7. ROMs on the site:** the emulator needs the KERNAL, BASIC and character ROMs, which are copyrighted by Commodore (now held by Cloanto). For now they come from VICE for local testing only and are in `.gitignore`, so the published site cannot run the emulator yet. Options: (a) publish them as many web emulators do (grey area); (b) free ROMs from the MEGA65 Open ROMs project (GPL-3; test compatibility); (c) no ROM at all: the emulator loads the `.prg` directly and starts at the right address, and the intro never calls the ROM (costs bytes, since the IRQ currently chains to the Kernal's). Recommendation: test (b) in Phase 1 and decide before enabling GitHub Pages.
+- **D7. ROMs on the site: DECIDED 2026-11-29, option (b) MEGA65 Open ROMs.** The emulator needs KERNAL, BASIC and character ROMs; Commodore's are copyrighted (now held by Cloanto). The site now uses the free MEGA65 Open ROMs (LGPL-3, generic build, commit `ad178db`, unmodified, in `docs/open-roms/` with licence and source note). Tested: `hello.prg` boots and runs on them in VICE (`make capture ROMS=open`) and in the browser with no Commodore ROMs present (border cycles, audio peak 0.21, same as with the originals). `?roms=original` still uses Commodore ROMs from `docs/roms/` for local comparison; they stay out of git. Rule from now on: every phase is tested on both ROM sets, and the intro only uses ROM entry points that Open ROMs also provides (`$ea31`, `$ea81` and `$e544` are fine so far).
 
 ## 10. References
 

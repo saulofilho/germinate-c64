@@ -53,7 +53,11 @@
   try {
     [M, roms, prg] = await Promise.all([
       GerminateEmu(),
-      Promise.all(['roms/chargen.bin', 'roms/basic.bin', 'roms/kernal.bin'].map(get)),
+      // default: free MEGA65 Open ROMs (LGPL-3, in docs/open-roms);
+      // ?roms=original uses Commodore ROMs from docs/roms (local only, not published)
+      Promise.all((params.get('roms') === 'original'
+        ? ['roms/chargen.bin', 'roms/basic.bin', 'roms/kernal.bin']
+        : ['open-roms/chargen_openroms.rom', 'open-roms/basic_generic.rom', 'open-roms/kernal_generic.rom']).map(get)),
       get(prgUrl),
     ]);
   } catch (e) {
