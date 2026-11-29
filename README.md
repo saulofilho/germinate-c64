@@ -2,7 +2,11 @@
 
 A 256-byte intro for the Commodore 64: a baião that sprouts from a seed. It runs on a real C64, in VICE, and in the browser.
 
-**Status:** Phase 0 (tools) done. The intro itself is not written yet; `src/hello.asm` is a 76-byte test that flashes the border and plays a beat. See [PLAN.md](PLAN.md) for the plan and the open decisions, and [docs/moodboard](docs/moodboard/index.html) for a playable sketch of the sound and look.
+**Status:** Phase 1 (clock, kick, zabumba bass, filter) done: `src/germinate.asm` is 186 bytes so far. `src/hello.asm` is the 76-byte Phase 0 test.
+
+**Live:** https://saulofilho.github.io/germinate-c64/
+
+See [PLAN.md](PLAN.md) for the plan and the open decisions, and [docs/moodboard](docs/moodboard/index.html) for a playable sketch of the sound and look.
 
 ## Build
 
@@ -20,11 +24,15 @@ brew install tass64 vice emscripten
 | `make emu` | builds the browser emulator into `docs/emu/emu.js` |
 | `make openroms` | copies the free MEGA65 Open ROMs into `docs/open-roms/` (used by the site) |
 | `make roms` | copies Commodore's ROMs from VICE into `docs/roms/` (local only, not published) |
-| `make web P=hello` | copies the `.prg` into `docs/prg/` |
+| `make web P=germinate` | copies the `.prg` into `docs/prg/` |
+| `make compare P=germinate SECONDS=60` | renders VICE 8580, VICE 6581 and the browser emulator, then compares them bar by bar |
 
-Then serve `docs/` (for example `python3 -m http.server --directory docs`) and open `index.html?prg=hello`.
+Then serve `docs/` (for example `python3 -m http.server --directory docs`) and open `index.html` (it runs `germinate.prg`; `?prg=hello` picks another).
 
-To test the page without a visible browser: `node tools/browser-test.mjs "http://localhost:8000/?prg=hello" shot.png /tmp/chrome-profile` (needs Google Chrome).
+Tools that need Google Chrome (headless, with a throwaway profile):
+
+- `node tools/make-share-images.mjs /tmp/chrome-profile` regenerates the favicons and the 1200×630 share image in `docs/`.
+- Test the page without a visible browser: `node tools/browser-test.mjs "http://localhost:8000/?prg=hello" shot.png /tmp/chrome-profile`
 
 ## ROMs
 

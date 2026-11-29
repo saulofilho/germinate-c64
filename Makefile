@@ -7,6 +7,8 @@
 #   make openroms       copy the free MEGA65 Open ROMs into docs/open-roms (used by the site)
 #   make roms           copy the Commodore ROMs from VICE into docs/roms (local only, ?roms=original)
 #   make web P=hello    copy the .prg into docs/prg
+#   make compare P=germinate SECONDS=60
+#                       VICE 8580 + 6581 vs the browser emulator, bar by bar
 
 ASM     ?= 64tass
 VICE    ?= x64sc
@@ -67,6 +69,22 @@ docs/emu/emu.js: web/emu.c | third_party/chips
 	  -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPF32,HEAPU32
 	cp third_party/chips/LICENSE docs/emu/LICENSE-chips.txt
 
+# Node build of the same emulator, for rendering WAVs with tools/render-emu.mjs
+emu-node: build/emu-node.cjs
+build/emu-node.cjs: web/emu.c | third_party/chips
+	@mkdir -p build
+	emcc -O2 -std=gnu11 -DNDEBUG -I third_party/chips $< -o $@ \
+	  -sMODULARIZE=1 -sSINGLE_FILE=1 -sINITIAL_MEMORY=16MB -sENVIRONMENT=node \
+	  -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPF32,HEAPU32
+
+# Compare VICE (reSID 8580/6581) with the browser emulator, bar by bar
+compare: build/$(P).prg build/emu-node.cjs
+	for sid in 8580 6581; do \
+	  $(MAKE) -s capture P=$(P) SID=$$sid ROMS=open SECONDS=$(SECONDS) >/dev/null 2>&1; \
+	  mv build/$(P)-$$sid.wav build/$(P)-vice-$$sid.wav; done
+	node tools/render-emu.mjs build/emu-node.cjs build/$(P).prg build/$(P)-web.wav $(SECONDS)
+	python3 tools/wavstats.py build/$(P)-vice-8580.wav build/$(P)-vice-6581.wav build/$(P)-web.wav
+
 # Free replacement ROMs (MEGA65 Open ROMs, LGPL-3), used by the published site
 OPENROMS_URL ?= https://github.com/MEGA65/open-roms.git
 OPENROMS_REV ?= ad178dbe4d48cd6a317737a8e0e7e662f7e33d32
@@ -91,4 +109,4 @@ roms:
 clean:
 	rm -rf build
 
-.PHONY: all run capture web emu openroms roms clean
+.PHONY: all run capture web emu emu-node compare openroms roms clean
