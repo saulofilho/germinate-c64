@@ -7,6 +7,7 @@
 #   make openroms       copy the free MEGA65 Open ROMs into docs/open-roms (used by the site)
 #   make roms           copy the Commodore ROMs from VICE into docs/roms (local only, ?roms=original)
 #   make web P=hello    copy the .prg into docs/prg
+#   make release        germinate.prg + .sid + OGG recordings into docs/
 #   make compare P=germinate SECONDS=60
 #                       VICE 8580 + 6581 vs the browser emulator, bar by bar
 
@@ -85,6 +86,21 @@ compare: build/$(P).prg build/emu-node.cjs
 	node tools/render-emu.mjs build/emu-node.cjs build/$(P).prg build/$(P)-web.wav $(SECONDS)
 	python3 tools/wavstats.py build/$(P)-vice-8580.wav build/$(P)-vice-6581.wav build/$(P)-web.wav
 
+# Release files for the site: RSID for SID players, full-length OGG on both SIDs
+sid: build/germinate.prg
+	python3 tools/make-sid.py $< docs/germinate.sid
+
+audio: build/germinate.prg
+	@mkdir -p docs/audio
+	for sid in 8580 6581; do \
+	  $(VICE) -default -console -sound -autostartprgmode 1 -sidenginemodel $(SIDMODEL_$$sid) \
+	    -sounddev ogg -soundarg docs/audio/germinate-$$sid.ogg \
+	    -limitcycles $$(( 80 * 985248 )) -autostart $< >/dev/null 2>&1 || true; done
+	@ls -l docs/audio
+
+release: all sid audio
+	$(MAKE) web P=germinate
+
 # Free replacement ROMs (MEGA65 Open ROMs, LGPL-3), used by the published site
 OPENROMS_URL ?= https://github.com/MEGA65/open-roms.git
 OPENROMS_REV ?= ad178dbe4d48cd6a317737a8e0e7e662f7e33d32
@@ -109,4 +125,4 @@ roms:
 clean:
 	rm -rf build
 
-.PHONY: all run capture web emu emu-node compare openroms roms clean
+.PHONY: all run capture web emu emu-node compare sid audio release openroms roms clean

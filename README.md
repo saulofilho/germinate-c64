@@ -4,7 +4,7 @@ A 256-byte intro for the Commodore 64: a baião that sprouts from a seed. It run
 
 **Status:** music and first visuals done: `src/germinate.asm` is **253 bytes** (kick + zabumba bass, LFSR melody over 8 sections, filter sweep, and a screen that turns into a field of tiny Sierpinski trees, regrowing on every half bar). `src/hello.asm` is the 76-byte Phase 0 test.
 
-**Live:** https://saulofilho.github.io/germinate-c64/
+**Live:** https://saulofilho.github.io/germinate-c64/ (run it, listen to the 8580 and 6581 recordings, download the `.prg` or the `.sid`)
 
 See [PLAN.md](PLAN.md) for the plan and the open decisions, and [docs/moodboard](docs/moodboard/index.html) for a playable sketch of the sound and look.
 
@@ -26,6 +26,7 @@ brew install tass64 vice emscripten
 | `make roms` | copies Commodore's ROMs from VICE into `docs/roms/` (local only, not published) |
 | `make web P=germinate` | copies the `.prg` into `docs/prg/` |
 | `python3 tools/seeds.py` | ranks the 255 LFSR seeds by a rough melodic score (`--show 13 98` prints phrases) |
+| `make release` | rebuilds `germinate.prg`, the RSID `docs/germinate.sid` (`tools/make-sid.py`) and the OGG recordings in `docs/audio/` |
 | `make compare P=germinate SECONDS=60` | renders VICE 8580, VICE 6581 and the browser emulator, then compares them bar by bar |
 
 Then serve `docs/` (for example `python3 -m http.server --directory docs`) and open `index.html` (it runs `germinate.prg`; `?prg=hello` picks another).

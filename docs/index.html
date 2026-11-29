@@ -37,6 +37,16 @@
   #go[hidden]{display:none}
   .row{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:13px}
   a{color:#70A4B2}
+  h2{font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:#70A4B2;margin:40px 0 12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .card{background:#211b55;border-radius:6px;padding:14px;font-size:13px}
+  .card b{display:block;color:#fff;margin-bottom:6px}
+  .card p{margin:0}
+  audio{width:100%;margin-top:8px}
+  ul{margin:0;padding-left:18px}
+  li{margin:4px 0}
+  code{color:#B8C76F}
+  footer{margin-top:40px;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -51,6 +61,40 @@
     <span id="status">—</span>
     <a id="dl" href="#" download>download the .prg</a>
   </div>
+
+  <h2>Listen and download</h2>
+  <div class="grid">
+    <div class="card"><b>SID 8580</b>
+      <p>Recorded in VICE (reSID), the chip the intro was tuned on.</p>
+      <audio controls preload="none" src="audio/germinate-8580.ogg"></audio></div>
+    <div class="card"><b>SID 6581</b>
+      <p>The older chip: darker filter, same notes.</p>
+      <audio controls preload="none" src="audio/germinate-6581.ogg"></audio></div>
+    <div class="card"><b>Files</b>
+      <ul>
+        <li><a href="prg/germinate.prg" download>germinate.prg</a>: the intro, 253 bytes, for a C64 or any emulator</li>
+        <li><a href="germinate.sid" download>germinate.sid</a>: RSID for SID players (sidplayfp, VICE vsid)</li>
+        <li><a href="https://github.com/saulofilho/germinate-c64/blob/main/src/germinate.asm">src/germinate.asm</a>: the commented source</li>
+      </ul></div>
+  </div>
+
+  <h2>How it works</h2>
+  <div class="grid">
+    <div class="card"><b>One clock</b>
+      <p>The Kernal's 60 Hz interrupt drives a 9-bit counter of sixteenth notes (9 frames each, 100 bpm). The filter cutoff, the section, the bar and the beat are all bits of that counter. 32 bars, 8 sections, then it loops.</p></div>
+    <div class="card"><b>Zabumba on voice 1</b>
+      <p>A 3+3+2 groove on every half bar: a triangle kick that falls onto the bass note, then sawtooth bass. The bass line is D, D, C, B: all four notes share one frequency high byte.</p></div>
+    <div class="card"><b>A melody from a seed</b>
+      <p>An 8-bit LFSR, clocked every sixteenth, picks notes of D mixolydian (0 is a rest) and the pulse width. Every two bars it is reseeded with the section's seed, so each section sings its own phrase twice.</p></div>
+    <div class="card"><b>The script is 8 bytes</b>
+      <p>Each section is just its seed. Bits 4–6 of the seed are the melody's waveform and bit 7 turns the bass on. Seed 0 keeps the LFSR silent: that is the opening section, SEED.</p></div>
+    <div class="card"><b>1000 trees from 8 bytes</b>
+      <p>The font is moved to RAM, so every blank cell is drawn from the same 8 bytes. On each half-bar downbeat the melody plants a dot; the rows above grow by rule 102, a tiny Sierpinski tree. The border colour is the section.</p></div>
+    <div class="card"><b>Fitting in 256 bytes</b>
+      <p>Variables in zero page; the interrupt routine placed at <code>$0831</code> so one write to the vector installs it; one value doing several jobs (<code>$08</code>, <code>$1f</code>). The first readable version was 296 bytes, without visuals.</p></div>
+  </div>
+
+  <footer>Inspired by <a href="https://www.linusakesson.net/scene/a-mind-is-born/index.php">A Mind Is Born</a> by lft. Emulator: <a href="https://github.com/floooh/chips">floooh/chips</a> (zlib). ROMs: <a href="open-roms/README.md">MEGA65 Open ROMs</a> (LGPL-3). <a href="moodboard/">Mood board</a> · <a href="https://github.com/saulofilho/germinate-c64">Source on GitHub</a></footer>
 </main>
 <script src="emu/emu.js"></script>
 <script>

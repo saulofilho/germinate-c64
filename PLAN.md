@@ -133,10 +133,16 @@ The budget is reviewed every phase with `tools/size.py`.
 - Still possible if more room is needed: illegal opcodes (`lax`, `sre`), copying the program to zero page, a shorter BASIC line.
 - Check on both SIDs (D3): done for the music; the 6581 render follows the 8580 closely.
 
-**Phase 5: site and captures**
-- GitHub Pages site: emulator on top, play button (browsers only allow sound after a click), 6581/8580 switch if the emulator allows it, `.prg` download, WAV/MP3, commented source.
+**Phase 5: site and captures: DONE 2026-11-30**
+- Site (https://saulofilho.github.io/germinate-c64/): emulator on top with the "▶ PLANT" button; "Listen and download" with in-page players for the 8580 and 6581 recordings, the `.prg`, the `.sid` and a link to the commented source; "How it works" in six short cards; credits footer. Checked at 1100 px and 390 px (no sideways scroll).
+- Recordings: `make audio` records the full piece in VICE straight to OGG (~580 KB each, 80 s) on both SID models.
+- SID file: `make sid` builds an RSID (`tools/make-sid.py`, 392 bytes) for sidplayfp / VICE vsid / HVSC. SID players use their own IRQ handlers, so the `.sid` appends a 15-byte preparation routine as its init: it writes the whole IRQ vector, enables IRQs and jumps in after the screen clear (a player has no screen editor set up). Checked in VICE `vsid`: same sections and levels as the `.prg`. The `.prg` itself is unchanged.
+- `make release` rebuilds the `.prg`, the `.sid` and the recordings into `docs/`.
+- Not done, moved to Phase 6: a video capture (no ffmpeg here), and a 6581/8580 switch in the browser (the floooh SID has a single model).
 
 **Phase 6: release**
+- Video capture for YouTube and the competition (install ffmpeg; record in VICE).
+- Final by-ear review on both SID models; tune seeds or tempo if needed.
 - Enter a competition (D4) and publish on pouet.net and csdb.dk.
 
 ## 8. Risks
