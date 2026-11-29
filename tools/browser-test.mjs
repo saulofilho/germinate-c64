@@ -20,7 +20,7 @@ await send('Page.navigate', { url }); await sleep(2500);
 console.log('status:', await ev("document.getElementById('status').textContent"));
 const t0 = Date.now();
 console.log('click:', await ev("(()=>{document.getElementById('go').click(); return 'ok'})()"), Date.now() - t0, 'ms');
-for (let k=0;k<4;k++){ await sleep(700); console.log('px', await ev("[...document.getElementById('scr').getContext('2d').getImageData(2,2,1,1).data].slice(0,3).join(',')")); }
+for (let k=0;k<4;k++){ await sleep(Number(process.env.WAIT||700)); console.log('px', await ev("[...document.getElementById('scr').getContext('2d').getImageData(2,2,1,1).data].slice(0,3).join(',')")); }
 console.log('after 4s:', JSON.stringify(await ev(`(()=>{const s=window.__germinate,M=s.M,p=M._emu_ring_ptr()>>2,n=M._emu_ring_size(),w=s.ringW();let pk=0;for(let i=1;i<20000;i++)pk=Math.max(pk,Math.abs(M.HEAPF32[p+((w-i)&(n-1))]));return {cnt:s.peek(0x084a),ring:w,peak:+pk.toFixed(3),px:[...document.getElementById('scr').getContext('2d').getImageData(2,2,1,1).data].join(','),frames:window.__frames}})()`)));
 const png = await send('Page.captureScreenshot', { format: 'png' });
 fs.writeFileSync(shot, Buffer.from(png.result.data, 'base64'));

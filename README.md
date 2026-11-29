@@ -2,7 +2,7 @@
 
 A 256-byte intro for the Commodore 64: a baião that sprouts from a seed. It runs on a real C64, in VICE, and in the browser.
 
-**Status:** Phase 1 (clock, kick, zabumba bass, filter) done: `src/germinate.asm` is 186 bytes so far. `src/hello.asm` is the 76-byte Phase 0 test.
+**Status:** music and first visuals done: `src/germinate.asm` is **253 bytes** (kick + zabumba bass, LFSR melody over 8 sections, filter sweep, a screen that sprouts in time with the beat). `src/hello.asm` is the 76-byte Phase 0 test.
 
 **Live:** https://saulofilho.github.io/germinate-c64/
 
@@ -25,6 +25,7 @@ brew install tass64 vice emscripten
 | `make openroms` | copies the free MEGA65 Open ROMs into `docs/open-roms/` (used by the site) |
 | `make roms` | copies Commodore's ROMs from VICE into `docs/roms/` (local only, not published) |
 | `make web P=germinate` | copies the `.prg` into `docs/prg/` |
+| `python3 tools/seeds.py` | ranks the 255 LFSR seeds by a rough melodic score (`--show 13 98` prints phrases) |
 | `make compare P=germinate SECONDS=60` | renders VICE 8580, VICE 6581 and the browser emulator, then compares them bar by bar |
 
 Then serve `docs/` (for example `python3 -m http.server --directory docs`) and open `index.html` (it runs `germinate.prg`; `?prg=hello` picks another).

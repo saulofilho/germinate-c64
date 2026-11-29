@@ -97,7 +97,7 @@ The budget is reviewed every phase with `tools/size.py`.
 - Open: the floooh SID is a single model based on tedplay, with a simple filter; compare it with VICE's reSID in Phase 1, once there is real filtering. ROMs: solved with D7.
 
 **Phase 1: clock and sound: DONE 2026-11-29**
-- `src/germinate.asm`, **186 bytes** (70 free). The Kernal's 60 Hz IRQ drives everything; it returns through `$ea7e` (acknowledge CIA 1, skip the keyboard scan), which Open ROMs also provides.
+- `src/germinate.asm` was **186 bytes** at the end of Phase 1 (70 free). The Kernal's 60 Hz IRQ drives everything; it returns through `$ea7e` (acknowledge CIA 1, skip the keyboard scan), which Open ROMs also provides.
 - Tempo is **100 bpm**, not 104: one sixteenth = 9 frames, so no fractional timing. A bar lasts 2.4 s and the 32 bars 76.8 s, then the piece loops.
 - Counters: `step` (sixteenth, low nibble) and `bar` (0–31). Section = bar / 4.
 - Voice 1, zabumba 3+3+2 on each half bar (sixteenths 0, 3, 6): kick on 0 is a triangle that starts at ~600 Hz and halves its distance to the bass note every frame; 3 and 6 are sawtooth bass notes. Bass is off in SEED, SPROUT and DROUGHT.
@@ -111,17 +111,25 @@ The budget is reviewed every phase with `tools/size.py`.
   - The browser emulator (floooh SID) is ~1.9× louder and much darker (about 6× less high-frequency energy). Its filter is a simpler model. Decision: compose by ear in VICE (8580, then check 6581), keep the browser as the "click and listen" version, and re-check in Phase 2 with the melody; if it sounds wrong there, revisit D2.
 - **Budget warning:** 186 bytes already, against ~100 estimated for this part. Phase 4 has to win back ~60–80 bytes. First candidates: copy to zero page (8-bit addresses), the 5 variables into zero page, kick/bass trigger merged, BASIC line shortened, bass table packed into 4 bytes.
 
-**Phase 2: melody and script**
-- LFSR, mixolydian scale, PWM from the position in the bar.
-- 8-entry script (target, value) applied on the kick.
-- Tune the LFSR seed and taps until the melody "sings". This is the by-ear part and it takes time.
+**Phase 2: melody and script: DONE 2026-11-30**
+- Voice 2 plays the melody: an 8-bit Galois LFSR (taps `$B8`) clocked every sixteenth; low 3 bits pick a note of D mixolydian (D E F# A B C D', 0 = rest); low nibble sets the pulse width, so the timbre changes from note to note. Every 2 bars the LFSR is reseeded with the section's seed, so each section plays a 2-bar phrase twice. From FLOWER on, an octave up.
+- Seeds picked with `tools/seeds.py`, which ranks all 255 seeds by a rough melodic score (starts on a stable note, 15–35 % rests, mostly small steps, ends on a stable note). Chosen: SEED `$00` (silent), SPROUT `$13`, ROOT `$98`, STEM `$C2`, LEAF `$C4`, FLOWER `$A2`, DROUGHT `$48`, FRUIT `$AE`.
+- **The seeds also steer the script:** bits 4–6 are the melody waveform (`$10` triangle, `$40` pulse, `$20` sawtooth) and bit 7 turns the bass on. So the script costs 8 bytes in total.
+- Melody notes are frequency high bytes only (steps of ~15 Hz): around D5 that is within 14 cents of equal temperament, and `asl` gives an exact octave.
+- Tests: the sections land where planned in VICE 8580, VICE 6581 and the browser emulator (melody from bar 4, bass from bar 8, pulse brightness from bar 12, sawtooth octave up from bar 20, no bass in DROUGHT, loop at bar 32). VICE and the browser play the same notes; melody pitches measured within the measurement's resolution (~20 cents).
 
-**Phase 3: visuals**
-- Generated font, rule-90 automaton, note injection, colours per section.
+**Phase 3: visuals: FIRST VERSION DONE 2026-11-30**
+- Cheapest trick found: move the VIC-II font to RAM at `$3800` (`$d018 = $1f`, the same value as the SID mode/volume). Every blank cell on screen is character `$20`, drawn from the 8 bytes at `$3900`, so changing 8 bytes changes all 1000 cells.
+- Each sixteenth writes one row of that glyph, bottom to top over every half bar: `g = (g << 1) ^ g ^ lfsr` (rule 102, a leaning Sierpinski triangle fed by the melody). In SEED the LFSR is 0 and the screen stays empty; from SPROUT on, the whole screen "sprouts" in time with the zabumba, like a woven fabric.
+- Border colour = section number (black, white, red, cyan, purple, green, blue, yellow).
+- The boot text (READY., RUN) stays on screen, drawn from whatever RAM holds at `$3800+`; it looks like the plant overgrowing the boot screen. It differs between emulators (RAM power-on patterns). Clearing the screen would cost 3 bytes (`jsr $e544`), which don't fit in the init block yet.
+- Possible refinements if bytes allow: clear the screen, colour per section, a clearer plant shape (seed the glyph only on the downbeat).
 
-**Phase 4: squeeze bytes**
-- Copy to zero page, illegal opcodes (`lax`, `sre`…), data that doubles as instructions, reuse values the ROM leaves in registers.
-- Check on both SIDs (D3).
+**Phase 4: squeeze bytes: MOSTLY DONE during Phase 2 (2026-11-30)**
+- The first readable Phase 2 version was 296 bytes, without visuals. The current one is **253 bytes with music and visuals** (3 free).
+- What saved the bytes: variables in zero page (`$f8-$fe`, free in both ROM sets); counters start at 0 ("work, then count"); one 9-bit sixteenth counter from which cutoff, section, bar and beat are all derived; the IRQ routine sits at `$0831`, so installing it is one write to `$0315` (its low byte matches the Kernal's `$ea31`); one value doing several jobs (`$08` = IRQ high byte = both voices' attack/decay; `$1f` = SID mode/volume = VIC memory setup); seeds that encode waveform and bass; the per-sixteenth work as a subroutine so every branch stays in range; the kick glide as `(kfh + bfh) / 2` with `ror`.
+- Still possible if more room is needed: illegal opcodes (`lax`, `sre`), copying the program to zero page, a shorter BASIC line, dropping the 2-entry bass table.
+- Check on both SIDs (D3): done for the music; the 6581 render follows the 8580 closely.
 
 **Phase 5: site and captures**
 - GitHub Pages site: emulator on top, play button (browsers only allow sound after a click), 6581/8580 switch if the emulator allows it, `.prg` download, WAV/MP3, commented source.
