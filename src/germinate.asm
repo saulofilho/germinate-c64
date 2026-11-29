@@ -16,7 +16,7 @@
 ;   0: kick = triangle from ~600 Hz that falls halfway to the bass note
 ;      every frame;  3 and 6: sawtooth bass (not in SEED, SPROUT, DROUGHT).
 ;   The low-pass cutoff starts closed, so the first kicks are muffled.
-;   Bass notes per bar: D2 D2 C2 G2.
+;   Bass notes per bar: D2 D2 C2 B1, a falling line.
 ;
 ; Voice 2, melody: an 8-bit Galois LFSR (taps $B8) is clocked every
 ; sixteenth; its low 3 bits pick a note of D mixolydian (0 = rest), its low
@@ -68,20 +68,19 @@ pos1    = $fa                   ; ... bit 0 is bit 8 of the counter
 fcnt    = $fb                   ; frame countdown to the next sixteenth
 lfsr    = $fc
 kfh     = $fd                   ; voice 1 current pitch (high byte)
-bfh     = $fe                   ; voice 1 target: the bass note
+BASSHI  = 4                     ; high byte shared by every bass note (D2 C2 B1)
 
         * = $0801
         .word basend, 2026      ; BASIC line: 2026 SYS2061
         .null $9e, format("%d", start)
 basend  .word 0
 
-start   lda #0
-        ldx #6
--       sta zvars,x             ; counters, LFSR, pitches, glyph start at 0
+start   jsr $e544               ; clear the screen (Open ROMs has it too)
+        lda #0
+        ldx #5
+-       sta zvars,x             ; counters, LFSR, pitch, glyph start at 0
         dex
         bpl -
-        lda #$f1
-        sta fres                ; resonance 15, voice 1 through the filter
         lda #$1f
         sta fmodevol            ; low-pass, volume 15 ...
         sta $d018               ; ... and screen $0400, font $3800
@@ -99,9 +98,9 @@ irq     .cerror (irq & $ff) != $31, "irq must start at $xx31"
         bpl +
         jsr tick                ; a new sixteenth
 +
-        ; ---- every frame: kick sweep, kfh = (kfh + bfh) / 2
+        ; ---- every frame: kick sweep, kfh = (kfh + BASSHI) / 2
         lda kfh
-        adc bfh                 ; (carry is random: at most 1/2 off, inaudible)
+        adc #BASSHI             ; (carry is random: at most 1/2 off, inaudible)
         ror
         sta kfh
         sta v1fhi
@@ -110,6 +109,9 @@ irq     .cerror (irq & $ff) != $31, "irq must start at $xx31"
 ; ---------------------------------------------------------------- a sixteenth
 tick    lda #STEPFR - 1
         sta fcnt
+        lda #$f1
+        sta fres                ; resonance 15, voice 1 through the filter
+                                ; (set here, not in the init: no room there)
 
         ; ---- cutoff and section from the counter
         lda pos1
@@ -154,19 +156,35 @@ tick    lda #STEPFR - 1
         sta v2ctrl              ; ... and on: pluck
 
         ; ---- visuals: one row of glyph $20 per sixteenth, bottom to top
+; Y = 7 on the half-bar downbeat: the bottom row, where the melody plants a
+; seed (one or two dots taken from the LFSR byte). The 7 rows above grow from it by rule 102,
+; g = (g << 1) ^ g, a leaning Sierpinski triangle: a sprout per half bar.
 visual  lda pos0
         and #7
         eor #7
-        tay                     ; Y = 7 on the half-bar downbeat (bottom row)
+        tay
         lda glyph
         asl
         eor glyph               ; rule 102
-        eor lfsr                ; the melody feeds the plant
-        sta glyph
+        cpy #7
+        bne +
+        lda lfsr                ; downbeat: a new seed from the melody,
+        and #$11                ; one or two dots, so each tree stays legible
++       sta glyph
         sta $3900,y
 
         ; ---- bass line, voice 1
+; Y is still 7 - (sixteenth & 7): sixteenths 0, 3, 6 are Y = 7, 4, 1
 bassline
+        cpy #7
+        beq kick
+        cpy #4
+        beq bass
+        cpy #1
+        bne count
+
+bass    lda seeds,x             ; bit 7 of the section's seed: bass on
+        bpl count
         lda pos0
         lsr
         lsr
@@ -175,21 +193,8 @@ bassline
         and #3
         tay                     ; Y = bar & 3
         lda basslo,y
-        sta v1flo
-        lda basshi,y
-        sta bfh
-
-        lda pos0
-        and #7
-        beq kick
-        cmp #3
-        beq bass
-        cmp #6
-        bne count
-
-bass    lda seeds,x             ; bit 7 of the section's seed: bass on
-        bpl count
-        lda bfh
+        sta v1flo               ; (the kick's tail keeps the last bass note)
+        lda #BASSHI
         sta kfh                 ; no sweep: straight onto the note
         ldy #$20                ; sawtooth
         bne trig
@@ -208,9 +213,10 @@ count   inc pos0
 +       rts
 
 ; ---------------------------------------------------------------- data
-; bass notes per bar (bar & 3): D2, D2, C2, G2, PAL frequency values
-basslo  .byte <1250, <1250, <1114, <1669
-basshi  .byte >1250, >1250, >1114, >1669
+; bass notes per bar (bar & 3): D2, D2, C2, B1, a falling line. All four
+; PAL frequency values share the high byte 4, so only the low bytes are stored.
+basslo  .byte <1250, <1250, <1114, <1051
+        .cerror (>1250 != BASSHI) || (>1114 != BASSHI) || (>1051 != BASSHI)
 
 ; melody: D5 E5 F#5 A5 B5 C6 D6 as frequency high bytes (x 15.03 Hz)
 notes   .byte 39, 44, 49, 59, 66, 70, 78

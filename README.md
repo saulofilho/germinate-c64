@@ -2,7 +2,7 @@
 
 A 256-byte intro for the Commodore 64: a baião that sprouts from a seed. It runs on a real C64, in VICE, and in the browser.
 
-**Status:** music and first visuals done: `src/germinate.asm` is **253 bytes** (kick + zabumba bass, LFSR melody over 8 sections, filter sweep, a screen that sprouts in time with the beat). `src/hello.asm` is the 76-byte Phase 0 test.
+**Status:** music and first visuals done: `src/germinate.asm` is **253 bytes** (kick + zabumba bass, LFSR melody over 8 sections, filter sweep, and a screen that turns into a field of tiny Sierpinski trees, regrowing on every half bar). `src/hello.asm` is the 76-byte Phase 0 test.
 
 **Live:** https://saulofilho.github.io/germinate-c64/
 

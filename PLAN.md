@@ -101,7 +101,7 @@ The budget is reviewed every phase with `tools/size.py`.
 - Tempo is **100 bpm**, not 104: one sixteenth = 9 frames, so no fractional timing. A bar lasts 2.4 s and the 32 bars 76.8 s, then the piece loops.
 - Counters: `step` (sixteenth, low nibble) and `bar` (0–31). Section = bar / 4.
 - Voice 1, zabumba 3+3+2 on each half bar (sixteenths 0, 3, 6): kick on 0 is a triangle that starts at ~600 Hz and halves its distance to the bass note every frame; 3 and 6 are sawtooth bass notes. Bass is off in SEED, SPROUT and DROUGHT.
-- Bass notes per bar: D2, D2, C2, G2 (16-bit PAL values, 8 bytes of table).
+- Bass notes per bar: D2, D2, C2, G2 (16-bit PAL values, 8 bytes of table); since Phase 3 D2, D2, C2, B1 (one shared high byte, 4 bytes).
 - Filter: voice 1 through the low-pass, resonance 15, cutoff high byte = 8 + 4 × bar.
 - **No SID shadow:** everything happens in the IRQ, so writing the SID directly is cheaper. Dropped from the budget.
 - Tests (`make compare P=germinate SECONDS=60`, `tools/wavstats.py`):
@@ -118,17 +118,19 @@ The budget is reviewed every phase with `tools/size.py`.
 - Melody notes are frequency high bytes only (steps of ~15 Hz): around D5 that is within 14 cents of equal temperament, and `asl` gives an exact octave.
 - Tests: the sections land where planned in VICE 8580, VICE 6581 and the browser emulator (melody from bar 4, bass from bar 8, pulse brightness from bar 12, sawtooth octave up from bar 20, no bass in DROUGHT, loop at bar 32). VICE and the browser play the same notes; melody pitches measured within the measurement's resolution (~20 cents).
 
-**Phase 3: visuals: FIRST VERSION DONE 2026-11-30**
+**Phase 3: visuals: DONE 2026-11-30 (refined the same day)**
 - Cheapest trick found: move the VIC-II font to RAM at `$3800` (`$d018 = $1f`, the same value as the SID mode/volume). Every blank cell on screen is character `$20`, drawn from the 8 bytes at `$3900`, so changing 8 bytes changes all 1000 cells.
-- Each sixteenth writes one row of that glyph, bottom to top over every half bar: `g = (g << 1) ^ g ^ lfsr` (rule 102, a leaning Sierpinski triangle fed by the melody). In SEED the LFSR is 0 and the screen stays empty; from SPROUT on, the whole screen "sprouts" in time with the zabumba, like a woven fabric.
+- The screen is cleared at start (`jsr $e544`, present in Open ROMs too), so every emulator and a real C64 show the same picture: no boot text.
+- Each sixteenth writes one row of that glyph, bottom to top over every half bar. On the downbeat (bottom row) the melody plants a seed: one or two dots from the LFSR (`lfsr & $11`). The 7 rows above grow from it by rule 102, `g = (g << 1) ^ g`: a small Sierpinski triangle, so every cell draws a little tree that fans out upward, and the screen becomes a field of sprouts that regrows every half bar, in time with the zabumba. In SEED the LFSR is 0 and the screen stays empty.
 - Border colour = section number (black, white, red, cyan, purple, green, blue, yellow).
-- The boot text (READY., RUN) stays on screen, drawn from whatever RAM holds at `$3800+`; it looks like the plant overgrowing the boot screen. It differs between emulators (RAM power-on patterns). Clearing the screen would cost 3 bytes (`jsr $e544`), which don't fit in the init block yet.
-- Possible refinements if bytes allow: clear the screen, colour per section, a clearer plant shape (seed the glyph only on the downbeat).
+- Tried and dropped: background colour per section too (`stx $d021`): the light-blue trees almost vanish on purple and green.
+- The first version fed the LFSR into every row (`eor lfsr`), which gave a dense woven texture instead of readable trees.
 
 **Phase 4: squeeze bytes: MOSTLY DONE during Phase 2 (2026-11-30)**
-- The first readable Phase 2 version was 296 bytes, without visuals. The current one is **253 bytes with music and visuals** (3 free).
+- The first readable Phase 2 version was 296 bytes, without visuals. The current one is **253 bytes with music and visuals** (3 free), including the screen clear.
 - What saved the bytes: variables in zero page (`$f8-$fe`, free in both ROM sets); counters start at 0 ("work, then count"); one 9-bit sixteenth counter from which cutoff, section, bar and beat are all derived; the IRQ routine sits at `$0831`, so installing it is one write to `$0315` (its low byte matches the Kernal's `$ea31`); one value doing several jobs (`$08` = IRQ high byte = both voices' attack/decay; `$1f` = SID mode/volume = VIC memory setup); seeds that encode waveform and bass; the per-sixteenth work as a subroutine so every branch stays in range; the kick glide as `(kfh + bfh) / 2` with `ror`.
-- Still possible if more room is needed: illegal opcodes (`lax`, `sre`), copying the program to zero page, a shorter BASIC line, dropping the 2-entry bass table.
+- Visual refinement freed 9 more bytes: bass line D2 D2 C2 B1 (all with high byte 4, so no high-byte table and no target variable; it was D2 D2 C2 G2), and the kick/bass beat test reuses the visual's row index. Those bytes paid for the screen clear and the seed mask. The SID resonance setting moved from the init into the per-sixteenth code, because the init must fit before `$0831`.
+- Still possible if more room is needed: illegal opcodes (`lax`, `sre`), copying the program to zero page, a shorter BASIC line.
 - Check on both SIDs (D3): done for the music; the 6581 render follows the 8580 closely.
 
 **Phase 5: site and captures**
