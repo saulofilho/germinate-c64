@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GERMINATE — visual study</title>
+<meta name="description" content="Ten variants of GERMINATE's 8-byte visual, each with its real size in bytes, side by side over the whole piece.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#352879">
+<style>
+  :root{--bg:#16123a;--ink:#e8e6f5;--muted:#a9a3d6;--card:#211b55;--line:#3a3380;--accent:#70A4B2;--ok:#9AD284;--over:#ee9a8a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  main{max-width:1200px;margin:0 auto;padding:24px 16px 64px}
+  h1{font-size:30px;letter-spacing:.12em;margin:0}
+  .sub{color:var(--muted);max-width:80ch}
+  .bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  button{font:inherit;background:#6C5EB5;color:#fff;border:0;padding:8px 14px;border-radius:4px;cursor:pointer}
+  button[aria-pressed="true"]{background:#9AD284;color:#000}
+  input[type=range]{flex:1;min-width:200px}
+  .readout{min-width:220px;color:var(--muted)}
+  .readout b{color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;margin-top:16px}
+  .card{background:var(--card);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .head b{color:#fff}
+  .size{font-size:12px;white-space:nowrap}
+  .fits{color:var(--ok)} .over{color:var(--over)}
+  canvas{width:100%;image-rendering:pixelated;display:block;border-radius:3px}
+  .zoomrow{display:flex;gap:8px;align-items:center}
+  .zoomrow canvas{width:64px;flex:none}
+  .bytes{font-size:12px;color:var(--muted);word-spacing:2px}
+  .note{color:var(--muted);font-size:12px;margin:0}
+  details{font-size:12px}
+  summary{cursor:pointer;color:var(--accent)}
+  pre{margin:6px 0 0;padding:8px;background:#0f0c2a;border-radius:4px;overflow-x:auto;color:#B8C76F}
+  .how{margin-top:28px;color:var(--muted);font-size:13px;max-width:90ch}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1>VISUAL STUDY</h1>
+  <p class="sub">Ten ways to grow GERMINATE's 8-byte glyph, side by side over the whole piece. Sizes are real: each variant is assembled from <code>src/germinate.asm</code> with only the visual block swapped. The pictures are simulated, and the simulator was checked against the real intro in the emulator (48 moments per variant, all equal).</p>
+
+  <div class="bar">
+    <button id="play" aria-pressed="false">▶ play</button>
+    <button id="zoom" aria-pressed="false">zoom</button>
+    <input id="t" type="range" min="0" max="511" value="300" aria-label="Sixteenth in the piece">
+    <span class="readout" id="ro"></span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="how">
+    <p><b>Reading the cards.</b> "Free" is 256 minus the variant's size: positive fits now; negative needs that many bytes squeezed elsewhere first. The small square is the glyph itself (8×8), drawn once; the big picture is that glyph on all 1000 cells, the way the C64 shows it.</p>
+    <p><b>Rules.</b> Rule 102: each new row is the row below XOR the row below shifted left, so shapes lean and a set bit 0 never dies (vertical stripes). Rule 90: XOR of both neighbours, symmetric. Rule 30: left XOR (centre OR right), irregular. "Blank row": the glyph is written one row higher, so its bottom row stays empty (costs nothing). "Gaps": the outer columns are masked off (2 bytes).</p>
+    <p>Rebuild with <code>python3 tools/visual-study.py</code>, check with <code>node tools/check-study.mjs</code>. <a href="../">Back to GERMINATE</a></p>
+  </div>
+</main>
+<script src="sim.js"></script>
+<script>
+(async () => {
+  const PAL = ['#000000','#FFFFFF','#68372B','#70A4B2','#6F3D86','#588D43','#352879','#B8C76F'];
+  const BG = [0x35,0x28,0x79], FG = [0x6C,0x5E,0xB5];
+  const NAMES = ['SEED','SPROUT','ROOT','STEM','LEAF','FLOWER','DROUGHT','FRUIT'];
+  const variants = await (await fetch('variants.json')).json();
+  const grid = document.getElementById('grid');
+  const slider = document.getElementById('t');
+  let zoom = false;
+
+  const cards = variants.map(v => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    const fits = v.free >= 0;
+    el.innerHTML = `
+      <div class="head"><b>${v.id}. ${v.title}</b>
+        <span class="size ${fits ? 'fits' : 'over'}">${v.bytes} bytes · ${fits ? 'free ' + v.free : 'needs ' + (-v.free)}</span></div>
+      <canvas width="384" height="264"></canvas>
+      <div class="zoomrow"><canvas class="g" width="8" height="8"></canvas><span class="bytes"></span></div>
+      <p class="note">${v.note}</p>
+      <details><summary>6502 code</summary><pre></pre></details>`;
+    el.querySelector('pre').textContent = v.asm;
+    grid.appendChild(el);
+    const [big, small] = el.querySelectorAll('canvas');
+    return { v, big, small, bytes: el.querySelector('.bytes') };
+  });
+
+  function paint(c, t) {
+    const { glyph, section } = GerminateSim.simulate(c.v, t);
+    // big: border + 40x25 cells (or a 10x6-cell crop, enlarged)
+    const g = c.big.getContext('2d');
+    const W = 384, H = 264;
+    g.fillStyle = PAL[section]; g.fillRect(0, 0, W, H);
+    const img = g.createImageData(320, 200);
+    const cw = zoom ? 32 : 8;                       // pixels per cell
+    const s = cw / 8;                               // pixels per glyph pixel
+    for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
+      const gy = Math.floor((y % cw) / s), gx = Math.floor((x % cw) / s);
+      const on = (glyph[gy] >> (7 - gx)) & 1;
+      const col = on ? FG : BG, o = (y * 320 + x) * 4;
+      img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+    }
+    g.putImageData(img, 32, 32);
+    // small: the glyph itself
+    const q = c.small.getContext('2d');
+    for (let r = 0; r < 8; r++) for (let b = 0; b < 8; b++) {
+      q.fillStyle = (glyph[r] >> (7 - b)) & 1 ? '#6C5EB5' : '#352879';
+      q.fillRect(b, r, 1, 1);
+    }
+    c.bytes.textContent = glyph.map(b => b.toString(16).padStart(2, '0')).join(' ');
+  }
+
+  function render() {
+    const t = +slider.value;
+    const bar = t >> 4, sec = t >> 6;
+    document.getElementById('ro').innerHTML =
+      `bar <b>${String(bar + 1).padStart(2, '0')}</b>/32 · sixteenth <b>${(t & 15) + 1}</b> · <b>${NAMES[sec]}</b>`;
+    cards.forEach(c => paint(c, t));
+  }
+  slider.addEventListener('input', render);
+
+  document.getElementById('zoom').addEventListener('click', e => {
+    zoom = !zoom; e.target.setAttribute('aria-pressed', zoom); render();
+  });
+
+  let timer = null;
+  document.getElementById('play').addEventListener('click', e => {
+    if (timer) { clearInterval(timer); timer = null; e.target.textContent = '▶ play'; e.target.setAttribute('aria-pressed', false); return; }
+    e.target.textContent = '■ stop'; e.target.setAttribute('aria-pressed', true);
+    timer = setInterval(() => { slider.value = (+slider.value + 1) & 511; render(); }, 150);   // 100 bpm
+  });
+  render();
+})();
+</script>
+</body>
+</html>
