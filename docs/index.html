@@ -57,9 +57,23 @@
   .plant .tag{color:#9AD284}
   .plant .note{font-size:11px;color:var(--muted);margin:0}
   .lead{color:var(--muted);font-size:13px;max-width:80ch;margin:0 0 12px}
+  /* loading screen (docs/boot.js): C64 colours as the emulator draws them (Colodore) */
+  .boot{position:fixed;inset:0;z-index:20;display:flex;padding:clamp(10px,4vw,48px);cursor:pointer;
+    background:repeating-linear-gradient(180deg,#706deb 0 14px,#edf171 14px 20px,#2e2c9b 20px 31px,#813338 31px 36px,#75cec8 36px 47px,#706deb 47px 59px,#56ac4d 59px 63px,#8e3c97 63px 72px);
+    background-size:100% 72px;animation:raster .35s steps(6) infinite}
+  .boot[hidden]{display:none}
+  @keyframes raster{to{background-position:0 72px}}
+  .bootscr{flex:1;min-width:0;background:#2e2c9b;color:#706deb;padding:clamp(14px,4vw,48px);font:clamp(12px,1.8vw,18px)/2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden}
+  .bootscr p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+  .bootscr .cur{display:inline-block;width:.7em;height:1em;background:#706deb;vertical-align:-2px;animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.boot,.bootscr .cur{animation:none}}
 </style>
 </head>
 <body>
+<div id="boot" class="boot" hidden aria-hidden="true"><div class="bootscr"><div id="boot-lines"></div></div></div>
+<script src="boot.js"></script>
+<script>window.__boot = GerminateBoot.start();</script>
 <main>
   <h1>GERMINATE</h1>
   <p class="sub">A 256-byte Commodore 64 intro, running here in an emulator.</p>
@@ -148,8 +162,10 @@
   } catch (e) {
     status.textContent = 'error: ' + e.message;
     go.textContent = 'failed to load';
+    window.__boot.done(false);
     return;
   }
+  window.__boot.done(true);         // downloads over: the loading screen gives way
   status.textContent = label(current) + ' · ' + prg.length + ' bytes';
   go.textContent = '▶ PLANT';
   go.disabled = false;

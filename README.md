@@ -54,11 +54,14 @@ brew install tass64 vice emscripten
 | `python3 tools/visual-study.py` | rebuilds the visual variants and `docs/variants.json` |
 | `node tools/check-study.mjs` | checks the variants against the emulator and measures them |
 
-Then serve `docs/` (for example `python3 -m http.server --directory docs`) and open `index.html`. `?v=C` starts on a variant, `?prg=hello` runs another program (`src/hello.asm` is the 76-byte Phase 0 test).
+Then serve `docs/` (for example `python3 -m http.server --directory docs`) and open `index.html`. `?v=C` starts on a variant, `?prg=hello` runs another program (`src/hello.asm` is the 76-byte Phase 0 test), `?noboot` skips the loading screen.
+
+While the emulator, the ROMs and the program download, a loading screen (`docs/boot.js`) shows C64 raster stripes around a blue screen that prints `LOAD"GERMINATE",8,1`; when the downloads finish it says READY. and gives way. It only prints loading lines: the machine's real start-up is the emulator's, when you press ▶ PLANT. A key or a click skips it, it plays once per session, and with reduced motion the stripes stand still.
 
 Tools that use Google Chrome headless, with a throwaway profile:
 
 - `node tools/browser-test.mjs <url> shot.png <profile-dir>` clicks ▶ PLANT and checks the border and audio.
+- `node tools/boot-test.mjs <base-url> <profile-dir> shot.png` checks the loading screen on a slow network: shown while loading, gone when ready, once per session, a key skips it, reduced motion, both ROM sets, phone width.
 - `node tools/page-shot.mjs <url> shot.png <profile-dir> <width>` saves a full-page screenshot.
 - `node tools/make-share-images.mjs <profile-dir>` regenerates the favicons and the 1200×630 share image.
 
@@ -70,4 +73,4 @@ The emulator needs C64 KERNAL, BASIC and character ROMs. The site uses the free 
 
 ## Credits
 
-The browser emulator is [floooh/chips](https://github.com/floooh/chips) by Andre Weissflog, under the zlib licence ([docs/emu/LICENSE-chips.txt](docs/emu/LICENSE-chips.txt)). `docs/emu/emu.js` is a build of it with a small wrapper ([web/emu.c](web/emu.c)). The ROMs are the MEGA65 Open ROMs by Paul Gardner-Stephen and Roman Standzikowski (FeralChild64), under the LGPL-3. Inspired by [A Mind Is Born](https://www.linusakesson.net/scene/a-mind-is-born/index.php) by lft.
+The browser emulator is [floooh/chips](https://github.com/floooh/chips) by Andre Weissflog, under the zlib licence ([docs/emu/LICENSE-chips.txt](docs/emu/LICENSE-chips.txt)). `docs/emu/emu.js` is a build of it with a small wrapper ([web/emu.c](web/emu.c)). The ROMs are the MEGA65 Open ROMs by Paul Gardner-Stephen and Roman Standzikowski (FeralChild64), under the LGPL-3. The loading screen, [docs/boot.js](docs/boot.js), is adapted from the MM SOUNDS manager's boot animation, originally by Michael P Jones (Quixotic7) with changes by saulofilho, under the Mozilla Public License 2.0 (that file only; the MPL is file-level, so the rest of this repository is unaffected). Inspired by [A Mind Is Born](https://www.linusakesson.net/scene/a-mind-is-born/index.php) by lft.
