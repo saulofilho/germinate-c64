@@ -93,9 +93,12 @@ sid: build/germinate.prg
 audio: build/germinate.prg
 	@mkdir -p docs/audio
 	for sid in 8580 6581; do \
-	  $(VICE) -default -console -sound -autostartprgmode 1 -sidenginemodel $(SIDMODEL_$$sid) \
+	  model=$$( [ $$sid = 8580 ] && echo $(SIDMODEL_8580) || echo $(SIDMODEL_6581) ); \
+	  rm -f docs/audio/germinate-$$sid.ogg; \
+	  $(VICE) -default -console -sound -autostartprgmode 1 -sidenginemodel $$model \
 	    -sounddev ogg -soundarg docs/audio/germinate-$$sid.ogg \
-	    -limitcycles $$(( 80 * 985248 )) -autostart $< >/dev/null 2>&1 || true; done
+	    -limitcycles $$(( 80 * 985248 )) -autostart $< >/dev/null 2>&1; \
+	  test -s docs/audio/germinate-$$sid.ogg || { echo "recording $$sid failed"; exit 1; }; done
 	@ls -l docs/audio
 
 release: all sid audio

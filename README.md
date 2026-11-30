@@ -2,11 +2,35 @@
 
 A 256-byte intro for the Commodore 64: a baião that sprouts from a seed. It runs on a real C64, in VICE, and in the browser.
 
-**Status:** music and first visuals done: `src/germinate.asm` is **253 bytes** (kick + zabumba bass, LFSR melody over 8 sections, filter sweep, and a screen that turns into a field of tiny Sierpinski trees, regrowing on every half bar). `src/hello.asm` is the 76-byte Phase 0 test.
+**Live:** https://saulofilho.github.io/germinate-c64/ — run it, pick one of twelve visual variants, listen to the 8580 and 6581 recordings, download the `.prg` or the `.sid`.
 
-**Live:** https://saulofilho.github.io/germinate-c64/ (run it, listen to the 8580 and 6581 recordings, download the `.prg` or the `.sid`)
+## What it is
 
-See [PLAN.md](PLAN.md) for the plan and the open decisions, and [docs/moodboard](docs/moodboard/index.html) for a playable sketch of the sound and look.
+`src/germinate.asm` assembles to **252 bytes** (4 to spare):
+
+- **Music.** The Kernal's 60 Hz interrupt drives a 9-bit counter of sixteenth notes (100 bpm, 32 bars, 8 sections). Voice 1 plays a zabumba groove (3+3+2): a triangle kick that falls onto the bass note, then sawtooth bass on D, D, C, B. Voice 2 plays a melody in D mixolydian picked by an 8-bit LFSR, reseeded every two bars with the section's seed. The low-pass filter opens over the whole piece.
+- **The script is 8 bytes.** Each section is one seed: its bits also choose the melody waveform and whether the bass plays. Seed 0 keeps the opening section silent.
+- **Visuals.** The font is moved to RAM, so every blank cell on screen is drawn from the same 8 bytes. On each half-bar downbeat the melody plants a seed; the rows above grow by rule 90 into an upright Sierpinski tree, with an empty bottom row and side columns so the 1000 copies never touch. The border colour is the section.
+
+## Visual variants
+
+The site lets you run any of twelve ways to grow the glyph, each a complete `.prg` of 256 bytes or less (`docs/prg/variants/`). They were compared with real numbers before choosing the intro's:
+
+| | Variant | Bytes | Joins | Empty |
+|---|---|---|---|---|
+| A | First release (rule 102) | 248 | 63% | 11% |
+| C | Rule 90 | 250 | 66% | 11% |
+| E | Rule 90, centre seed, blank row | 250 | 69% | 11% |
+| **F** | **Rule 90, centre seed, gaps — the intro** | **252** | **0%** | **11%** |
+| J | First release + gaps | 250 | 0% | 15% |
+| I | First version (texture) | 242 | 99% | 0% |
+
+"Joins" is the share of time the copies touch each other (including diagonally) and merge into stripes, bands or grids; "empty" is the share of time with no tree. All twelve, with notes, are in [docs/variants.json](docs/variants.json).
+
+How the numbers are made:
+
+- `python3 tools/visual-study.py` writes each variant's 6502 code from a small spec, swaps it into `src/germinate.asm` and assembles it, so every size is real. Variant F is byte-identical to `germinate.prg`.
+- `node tools/check-study.mjs` runs every variant in the emulator, checks its glyph against the JavaScript simulation in `docs/sim.js` at 48 moments (all equal), and measures joins, empty time and fill.
 
 ## Build
 
@@ -19,29 +43,31 @@ brew install tass64 vice emscripten
 | Command | What it does |
 |---|---|
 | `make` | assembles every `src/*.asm` into `build/` and checks the 256-byte limit |
-| `make run P=hello` | opens `build/hello.prg` in VICE |
-| `make capture P=hello SID=8580` | runs VICE with no window and saves `build/hello-8580.wav` and `.png` |
-| `make emu` | builds the browser emulator into `docs/emu/emu.js` |
-| `make openroms` | copies the free MEGA65 Open ROMs into `docs/open-roms/` (used by the site) |
-| `make roms` | copies Commodore's ROMs from VICE into `docs/roms/` (local only, not published) |
-| `make web P=germinate` | copies the `.prg` into `docs/prg/` |
-| `python3 tools/seeds.py` | ranks the 255 LFSR seeds by a rough melodic score (`--show 13 98` prints phrases) |
+| `make run P=germinate` | opens the intro in VICE (`ROMS=open` uses the Open ROMs, `SID=6581` the older chip) |
+| `make capture P=germinate SID=8580` | runs VICE with no window and saves a WAV and a PNG in `build/` |
 | `make release` | rebuilds `germinate.prg`, the RSID `docs/germinate.sid` (`tools/make-sid.py`) and the OGG recordings in `docs/audio/` |
 | `make compare P=germinate SECONDS=60` | renders VICE 8580, VICE 6581 and the browser emulator, then compares them bar by bar |
+| `make emu` / `make emu-node` | builds the browser emulator (`docs/emu/emu.js`) / a Node build for tests |
+| `make openroms` | copies the free MEGA65 Open ROMs into `docs/open-roms/` (used by the site) |
+| `make roms` | copies Commodore's ROMs from VICE into `docs/roms/` (local only, not published) |
+| `python3 tools/seeds.py` | ranks the 255 LFSR seeds by a rough melodic score (`--show 13 98` prints phrases) |
+| `python3 tools/visual-study.py` | rebuilds the visual variants and `docs/variants.json` |
+| `node tools/check-study.mjs` | checks the variants against the emulator and measures them |
 
-Then serve `docs/` (for example `python3 -m http.server --directory docs`) and open `index.html` (it runs `germinate.prg`; `?prg=hello` picks another).
+Then serve `docs/` (for example `python3 -m http.server --directory docs`) and open `index.html`. `?v=C` starts on a variant, `?prg=hello` runs another program (`src/hello.asm` is the 76-byte Phase 0 test).
 
-Tools that need Google Chrome (headless, with a throwaway profile):
+Tools that use Google Chrome headless, with a throwaway profile:
 
-- `node tools/make-share-images.mjs /tmp/chrome-profile` regenerates the favicons and the 1200×630 share image in `docs/`.
-- Test the page without a visible browser: `node tools/browser-test.mjs "http://localhost:8000/?prg=hello" shot.png /tmp/chrome-profile`
+- `node tools/browser-test.mjs <url> shot.png <profile-dir>` clicks ▶ PLANT and checks the border and audio.
+- `node tools/page-shot.mjs <url> shot.png <profile-dir> <width>` saves a full-page screenshot.
+- `node tools/make-share-images.mjs <profile-dir>` regenerates the favicons and the 1200×630 share image.
+
+See [PLAN.md](PLAN.md) for the plan, decisions and history, and [docs/moodboard](docs/moodboard/index.html) for the first playable sketch.
 
 ## ROMs
 
-The emulator needs C64 KERNAL, BASIC and character ROMs. The site uses the free [MEGA65 Open ROMs](https://github.com/MEGA65/open-roms) (LGPL-3), included unmodified in [docs/open-roms](docs/open-roms/README.md); `make openroms` refreshes them. Commodore's original ROMs are copyrighted and are **not** in this repository: `make roms` copies them from a local VICE install, and `index.html?roms=original` uses them for comparison.
-
-`make run ROMS=open` and `make capture ROMS=open` run VICE with the Open ROMs too.
+The emulator needs C64 KERNAL, BASIC and character ROMs. The site uses the free [MEGA65 Open ROMs](https://github.com/MEGA65/open-roms) (LGPL-3), included unmodified in [docs/open-roms](docs/open-roms/README.md). Commodore's original ROMs are copyrighted and are **not** in this repository: `make roms` copies them from a local VICE install, and `index.html?roms=original` uses them for comparison.
 
 ## Credits
 
-The browser emulator is [floooh/chips](https://github.com/floooh/chips) by Andre Weissflog, under the zlib licence ([docs/emu/LICENSE-chips.txt](docs/emu/LICENSE-chips.txt)). `docs/emu/emu.js` is a build of it with a small wrapper ([web/emu.c](web/emu.c)). The ROMs are the MEGA65 Open ROMs by Paul Gardner-Stephen and Roman Standzikowski (FeralChild64), under the LGPL-3.
+The browser emulator is [floooh/chips](https://github.com/floooh/chips) by Andre Weissflog, under the zlib licence ([docs/emu/LICENSE-chips.txt](docs/emu/LICENSE-chips.txt)). `docs/emu/emu.js` is a build of it with a small wrapper ([web/emu.c](web/emu.c)). The ROMs are the MEGA65 Open ROMs by Paul Gardner-Stephen and Roman Standzikowski (FeralChild64), under the LGPL-3. Inspired by [A Mind Is Born](https://www.linusakesson.net/scene/a-mind-is-born/index.php) by lft.

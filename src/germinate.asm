@@ -61,11 +61,13 @@ fres    = sid + $17
 fmodevol = sid + $18
 
 ; zero page ($f8-$fa: RS-232 pointers, unused; $fb-$fe: free for programs)
-zvars   = $f8
 glyph   = $f8                   ; the automaton row
 pos0    = $f9                   ; sixteenth counter, low byte
 pos1    = $fa                   ; ... bit 0 is bit 8 of the counter
-fcnt    = $fb                   ; frame countdown to the next sixteenth
+fcnt    = $c6                   ; frame countdown to the next sixteenth: the
+                                ; Kernal's keyboard-buffer count, 0 right after
+                                ; RUN; the IRQ skips the keyboard scan, so it
+                                ; is ours from then on
 lfsr    = $fc
 kfh     = $fd                   ; voice 1 current pitch (high byte)
 BASSHI  = 4                     ; high byte shared by every bass note (D2 C2 B1)
@@ -76,11 +78,11 @@ BASSHI  = 4                     ; high byte shared by every bass note (D2 C2 B1)
 basend  .word 0
 
 start   jsr $e544               ; clear the screen (Open ROMs has it too)
-        lda #0
-        ldx #5
--       sta zvars,x             ; counters, LFSR, pitch, glyph start at 0
-        dex
-        bpl -
+        lda #0                  ; the counter starts at 0; glyph, LFSR and
+        sta pos0                ; pitch need no init: sixteenth 0 is a
+        sta pos1                ; downbeat that reseeds and replants them
+        lda #$f1
+        sta fres                ; resonance 15, voice 1 through the filter
         lda #$1f
         sta fmodevol            ; low-pass, volume 15 ...
         sta $d018               ; ... and screen $0400, font $3800
@@ -109,9 +111,6 @@ irq     .cerror (irq & $ff) != $31, "irq must start at $xx31"
 ; ---------------------------------------------------------------- a sixteenth
 tick    lda #STEPFR - 1
         sta fcnt
-        lda #$f1
-        sta fres                ; resonance 15, voice 1 through the filter
-                                ; (set here, not in the init: no room there)
 
         ; ---- cutoff and section from the counter
         lda pos1
@@ -156,22 +155,28 @@ tick    lda #STEPFR - 1
         sta v2ctrl              ; ... and on: pluck
 
         ; ---- visuals: one row of glyph $20 per sixteenth, bottom to top
-; Y = 7 on the half-bar downbeat: the bottom row, where the melody plants a
-; seed (one or two dots taken from the LFSR byte). The 7 rows above grow from it by rule 102,
-; g = (g << 1) ^ g, a leaning Sierpinski triangle: a sprout per half bar.
+; Y = 7 on the half-bar downbeat: the melody plants a seed, the LFSR's two
+; middle bits (lfsr & $18), one or two dots or none. Every other sixteenth
+; grows the next row up by rule 90, g = (g << 1) ^ (g >> 1): an upright,
+; symmetric Sierpinski tree. Rows are stored one higher ($38ff,y), so the
+; glyph's bottom row stays empty, and the outer columns are masked off: each
+; of the 1000 cells holds a separate tree with a gap around it (picked from
+; the visual study, docs/variants.json: variant F).
 visual  lda pos0
         and #7
         eor #7
         tay
         lda glyph
         asl
-        eor glyph               ; rule 102
+        lsr glyph
+        eor glyph               ; rule 90: (g<<1) ^ (g>>1)
         cpy #7
         bne +
-        lda lfsr                ; downbeat: a new seed from the melody,
-        and #$11                ; one or two dots, so each tree stays legible
+        lda lfsr
+        and #$18
 +       sta glyph
-        sta $3900,y
+        and #$7e
+        sta $38ff,y
 
         ; ---- bass line, voice 1
 ; Y is still 7 - (sixteenth & 7): sixteenths 0, 3, 6 are Y = 7, 4, 1

@@ -47,6 +47,16 @@
   li{margin:4px 0}
   code{color:#B8C76F}
   footer{margin-top:40px;color:var(--muted);font-size:12px}
+  .plants{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+  .plant{background:#211b55;border:2px solid transparent;border-radius:6px;padding:8px;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+  .plant:hover{border-color:#3a3380}
+  .plant[aria-pressed="true"]{border-color:#9AD284}
+  .plant canvas{width:100%;image-rendering:pixelated;border-radius:3px}
+  .plant b{color:#fff;font-size:13px}
+  .plant .meta{font-size:11px;color:var(--muted)}
+  .plant .tag{color:#9AD284}
+  .plant .note{font-size:11px;color:var(--muted);margin:0}
+  .lead{color:var(--muted);font-size:13px;max-width:80ch;margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -62,6 +72,10 @@
     <a id="dl" href="#" download>download the .prg</a>
   </div>
 
+  <h2>Choose the plant</h2>
+  <p class="lead">The intro draws one 8×8 glyph and the C64 repeats it on all 1000 cells. Here are twelve ways to grow that glyph, each a real, complete <code>.prg</code> of 256 bytes or less. Pick one and the emulator above runs it (sound included). <span class="tag">The intro</span> is the official version. "Joins" is how often the copies touch each other and merge into stripes or grids; "empty" is how often a half bar has no tree.</p>
+  <div class="plants" id="plants"></div>
+
   <h2>Listen and download</h2>
   <div class="grid">
     <div class="card"><b>SID 8580</b>
@@ -72,7 +86,7 @@
       <audio controls preload="none" src="audio/germinate-6581.ogg"></audio></div>
     <div class="card"><b>Files</b>
       <ul>
-        <li><a href="prg/germinate.prg" download>germinate.prg</a>: the intro, 253 bytes, for a C64 or any emulator</li>
+        <li><a href="prg/germinate.prg" download>germinate.prg</a>: the intro, 252 bytes, for a C64 or any emulator</li>
         <li><a href="germinate.sid" download>germinate.sid</a>: RSID for SID players (sidplayfp, VICE vsid)</li>
         <li><a href="https://github.com/saulofilho/germinate-c64/blob/main/src/germinate.asm">src/germinate.asm</a>: the commented source</li>
       </ul></div>
@@ -89,22 +103,30 @@
     <div class="card"><b>The script is 8 bytes</b>
       <p>Each section is just its seed. Bits 4–6 of the seed are the melody's waveform and bit 7 turns the bass on. Seed 0 keeps the LFSR silent: that is the opening section, SEED.</p></div>
     <div class="card"><b>1000 trees from 8 bytes</b>
-      <p>The font is moved to RAM, so every blank cell is drawn from the same 8 bytes. On each half-bar downbeat the melody plants a dot; the rows above grow by rule 102, a tiny Sierpinski tree. The border colour is the section.</p></div>
+      <p>The font is moved to RAM, so every blank cell is drawn from the same 8 bytes. On each half-bar downbeat the melody plants one or two dots; the rows above grow by rule 90, an upright Sierpinski tree. The bottom row and the side columns stay empty, so the trees never touch. The border colour is the section.</p></div>
     <div class="card"><b>Fitting in 256 bytes</b>
-      <p>Variables in zero page; the interrupt routine placed at <code>$0831</code> so one write to the vector installs it; one value doing several jobs (<code>$08</code>, <code>$1f</code>). The first readable version was 296 bytes, without visuals.</p></div>
+      <p>Variables in zero page, and the frame counter borrows the Kernal's keyboard-buffer count, which is 0 after RUN; the interrupt routine placed at <code>$0831</code> so one write to the vector installs it; one value doing several jobs (<code>$08</code>, <code>$1f</code>). The first readable version was 296 bytes, without visuals.</p></div>
   </div>
 
-  <footer>Inspired by <a href="https://www.linusakesson.net/scene/a-mind-is-born/index.php">A Mind Is Born</a> by lft. Emulator: <a href="https://github.com/floooh/chips">floooh/chips</a> (zlib). ROMs: <a href="open-roms/README.md">MEGA65 Open ROMs</a> (LGPL-3). <a href="moodboard/">Mood board</a> · <a href="study/">Visual study</a> · <a href="https://github.com/saulofilho/germinate-c64">Source on GitHub</a></footer>
+  <footer>Inspired by <a href="https://www.linusakesson.net/scene/a-mind-is-born/index.php">A Mind Is Born</a> by lft. Emulator: <a href="https://github.com/floooh/chips">floooh/chips</a> (zlib). ROMs: <a href="open-roms/README.md">MEGA65 Open ROMs</a> (LGPL-3). <a href="moodboard/">Mood board</a> · <a href="https://github.com/saulofilho/germinate-c64">Source on GitHub</a></footer>
 </main>
 <script src="emu/emu.js"></script>
+<script src="sim.js"></script>
 <script>
 (async () => {
   const params = new URLSearchParams(location.search);
-  const prgName = (params.get('prg') || 'germinate').replace(/[^a-z0-9_-]/gi, '');
-  const prgUrl = 'prg/' + prgName + '.prg';
   const status = document.getElementById('status');
   const go = document.getElementById('go');
-  document.getElementById('dl').href = prgUrl;
+  const dl = document.getElementById('dl');
+  const variants = await (await fetch('variants.json')).json();
+  const intro = variants.find(v => v.intro);
+  // ?prg=hello runs another program; ?v=C starts on a variant; default: the intro
+  const asked = (params.get('prg') || '').replace(/[^a-z0-9_-]/gi, '');
+  let current = asked ? null : (variants.find(v => v.id === params.get('v')) || intro);
+  const urlOf = v => v ? (v.intro ? 'prg/germinate.prg' : `prg/variants/${v.id}.prg`) : `prg/${asked}.prg`;
+  const label = v => v ? (v.intro ? 'germinate.prg' : `variant ${v.id}.prg`) : `${asked}.prg`;
+  const prgUrl = urlOf(current);
+  dl.href = prgUrl;
 
   const get = async url => {
     const r = await fetch(url);
@@ -128,7 +150,7 @@
     go.textContent = 'failed to load';
     return;
   }
-  status.textContent = prgName + '.prg · ' + prg.length + ' bytes';
+  status.textContent = label(current) + ' · ' + prg.length + ' bytes';
   go.textContent = '▶ PLANT';
   go.disabled = false;
 
@@ -177,6 +199,51 @@
     requestAnimationFrame(frame);
   }
   go.addEventListener('click', start);
+
+  // ---- the variant cards: a preview drawn by docs/sim.js, click to run it
+  const PAL = ['#000000','#FFFFFF','#68372B','#70A4B2','#6F3D86','#588D43','#352879','#B8C76F'];
+  const BG = [0x35,0x28,0x79], FG = [0x6C,0x5E,0xB5];
+  function preview(c, v) {
+    // the first full-grown half bar in FLOWER that is not empty
+    let p = 5 * 64 + 7, sim;
+    for (; p < 512; p += 8) { sim = GerminateSim.simulate(v, p); if (sim.glyph.some(b => b)) break; }
+    const cols = 12, rows = 7, q = c.getContext('2d');
+    c.width = cols * 8 + 8; c.height = rows * 8 + 8;
+    q.fillStyle = PAL[sim.section]; q.fillRect(0, 0, c.width, c.height);
+    const img = q.createImageData(cols * 8, rows * 8);
+    for (let y = 0; y < rows * 8; y++) for (let x = 0; x < cols * 8; x++) {
+      const on = (sim.glyph[y & 7] >> (7 - (x & 7))) & 1, col = on ? FG : BG, o = (y * cols * 8 + x) * 4;
+      img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+    }
+    q.putImageData(img, 4, 4);
+  }
+  const box = document.getElementById('plants');
+  const buttons = variants.map(v => {
+    const b = document.createElement('button');
+    b.className = 'plant';
+    b.setAttribute('aria-pressed', v === current);
+    b.innerHTML = `<canvas aria-hidden="true"></canvas><b>${v.id}. ${v.title.replace(' (the intro)', '')}</b>
+      <span class="meta">${v.intro ? '<span class="tag">the intro</span> · ' : ''}${v.bytes} bytes · joins ${Math.round(v.metrics.join * 100)}% · empty ${Math.round(v.metrics.empty * 100)}%</span>
+      <p class="note">${v.note}</p>`;
+    preview(b.querySelector('canvas'), v);
+    b.addEventListener('click', () => choose(v));
+    box.appendChild(b);
+    return b;
+  });
+  async function choose(v) {
+    current = v;
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', variants[i] === v));
+    const url = urlOf(v);
+    try { prg = await get(url); } catch (e) { status.textContent = 'error: ' + e.message; return; }
+    dl.href = url;
+    status.textContent = label(v) + ' · ' + prg.length + ' bytes';
+    if (ac) {                         // already running: restart with this one
+      M.HEAPU8.set(prg, M._emu_prg_ptr());
+      M._emu_start(prg.length);
+      readPos = M._emu_ring_w();
+    }
+    document.querySelector('.screen').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
   window.__germinate = { M, peek: a => M._emu_peek(a), ringW: () => M._emu_ring_w() }; // for tests
 })();
 </script>

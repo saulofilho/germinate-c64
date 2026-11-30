@@ -1,0 +1,230 @@
+[
+ {
+  "id": "A",
+  "title": "First release",
+  "intro": false,
+  "rule": "r102",
+  "seed": 17,
+  "mask": null,
+  "blankrow": false,
+  "feed": false,
+  "note": "Rule 102 (each row from the row below and its right neighbour), one or two dots planted on the downbeat. Shapes lean, and cells join into stripes and grids.",
+  "bytes": 248,
+  "free": 8,
+  "asm": "visual  lda pos0\n        and #7\n        eor #7\n        tay\n        lda glyph\n        asl\n        eor glyph               ; rule 102: (g<<1) ^ g\n        cpy #7\n        bne +\n        lda lfsr\n        and #$11\n+       sta glyph\n        sta $3900,y\n",
+  "metrics": {
+   "empty": 0.114,
+   "join": 0.629,
+   "fill": 0.258
+  }
+ },
+ {
+  "id": "B",
+  "title": "Rule 102, one dot",
+  "intro": false,
+  "rule": "r102",
+  "seed": 8,
+  "mask": null,
+  "blankrow": false,
+  "feed": false,
+  "note": "Same rule, a single dot in the middle (when the LFSR has that bit set).",
+  "bytes": 248,
+  "free": 8,
+  "asm": "visual  lda pos0\n        and #7\n        eor #7\n        tay\n        lda glyph\n        asl\n        eor glyph               ; rule 102: (g<<1) ^ g\n        cpy #7\n        bne +\n        lda lfsr\n        and #$08\n+       sta glyph\n        sta $3900,y\n",
+  "metrics": {
+   "empty": 0.333,
+   "join": 0.246,
+   "fill": 0.156
+  }
+ },
+ {
+  "id": "C",
+  "title": "Rule 90",
+  "intro": false,
+  "rule": "r90",
+  "seed": 17,
+  "mask": null,
+  "blankrow": false,
+  "feed": false,
+  "note": "Rule 90: each row from both neighbours below. Symmetric Sierpinski triangles; same seed as the current version.",
+  "bytes": 250,
+  "free": 6,
+  "asm": "visual  lda pos0\n        and #7\n        eor #7\n        tay\n        lda glyph\n        asl\n        lsr glyph\n        eor glyph               ; rule 90: (g<<1) ^ (g>>1)\n        cpy #7\n        bne +\n        lda lfsr\n        and #$11\n+       sta glyph\n        sta $3900,y\n",
+  "metrics": {
+   "empty": 0.114,
+   "join": 0.656,
+   "fill": 0.165
+  }
+ },
+ {
+  "id": "D",
+  "title": "Rule 90, centre seed",
+  "intro": false,
+  "rule": "r90",
+  "seed": 24,
+  "mask": null,
+  "blankrow": false,
+  "feed": false,
+  "note": "Rule 90 from one or two dots in the centre: an upright, centred tree.",
+  "bytes": 250,
+  "free": 6,
+  "asm": "visual  lda pos0\n        and #7\n        eor #7\n        tay\n        lda glyph\n        asl\n        lsr glyph\n        eor glyph               ; rule 90: (g<<1) ^ (g>>1)\n        cpy #7\n        bne +\n        lda lfsr\n        and #$18\n+       sta glyph\n        sta $3900,y\n",
+  "metrics": {
+   "empty": 0.083,
+   "join": 0.708,
+   "fill": 0.2
+  }
+ },
+ {
+  "id": "E",
+  "title": "Rule 90, centre, blank row",
+  "intro": false,
+  "rule": "r90",
+  "seed": 24,
+  "mask": null,
+  "blankrow": true,
+  "feed": false,
+  "note": "As D, written one row higher, so the glyph's bottom row stays empty: a gap between trees, for free.",
+  "bytes": 250,
+  "free": 6,
+  "asm": "visual  lda pos0\n        and #7\n        eor #7\n        tay\n        lda glyph\n        asl\n        lsr glyph\n        eor glyph               ; rule 90: (g<<1) ^ (g>>1)\n        cpy #7\n        bne +\n        lda lfsr\n        and #$18\n+       sta glyph\n        sta $38ff,y\n",
+  "metrics": {
+   "empty": 0.112,
+   "join": 0.694,
+   "fill": 0.186
+  }
+ },
+ {
+  "id": "F",
+  "title": "Rule 90, centre, gaps (the intro)",
+  "intro": true,
+  "rule": "r90",
+  "seed": 24,
+  "mask": 126,
+  "blankrow": true,
+  "feed": false,
+  "note": "As E, plus the outer columns masked off: every tree sits in its own little frame. Chosen for the intro: no joins between cells, fullest trees, rarely empty.",
+  "bytes": 252,
+  "free": 4,
+  "asm": "visual  lda pos0\n        and #7\n        eor #7\n        tay\n        lda glyph\n        asl\n        lsr glyph\n        eor glyph               ; rule 90: (g<<1) ^ (g>>1)\n        cpy #7\n        bne +\n        lda lfsr\n        and #$18\n+       sta glyph\n        and #$7e\n        sta $38ff,y\n",
+  "metrics": {
+   "empty": 0.112,
+   "join": 0,
+   "fill": 0.143
+  }
+ },
+ {
+  "id": "G",
+  "title": "Rule 90, one dot, gaps",
+  "intro": false,
+  "rule": "r90",
+  "seed": 8,
+  "mask": 126,
+  "blankrow": true,
+  "feed": false,
+  "note": "As F with a single seed dot: thinner trees that appear only when the melody sets that bit.",
+  "bytes": 252,
+  "free": 4,
+  "asm": "visual  lda pos0\n        and #7\n        eor #7\n        tay\n        lda glyph\n        asl\n        lsr glyph\n        eor glyph               ; rule 90: (g<<1) ^ (g>>1)\n        cpy #7\n        bne +\n        lda lfsr\n        and #$08\n+       sta glyph\n        and #$7e\n        sta $38ff,y\n",
+  "metrics": {
+   "empty": 0.362,
+   "join": 0,
+   "fill": 0.072
+  }
+ },
+ {
+  "id": "H",
+  "title": "Rule 30, one dot, gaps",
+  "intro": false,
+  "rule": "r30",
+  "seed": 8,
+  "mask": 126,
+  "blankrow": true,
+  "feed": false,
+  "note": "Rule 30 (left XOR (centre OR right)): irregular, more organic growth.",
+  "bytes": 254,
+  "free": 2,
+  "asm": "visual  lda pos0\n        and #7\n        eor #7\n        tay\n        lda glyph\n        lsr\n        ora glyph\n        asl glyph\n        eor glyph               ; rule 30: (g|g>>1) ^ (g<<1)\n        cpy #7\n        bne +\n        lda lfsr\n        and #$08\n+       sta glyph\n        and #$7e\n        sta $38ff,y\n",
+  "metrics": {
+   "empty": 0.362,
+   "join": 0,
+   "fill": 0.136
+  }
+ },
+ {
+  "id": "K",
+  "title": "Rule 90, blank row",
+  "intro": false,
+  "rule": "r90",
+  "seed": 17,
+  "mask": null,
+  "blankrow": true,
+  "feed": false,
+  "note": "Rule 90 with the current seed (one or two dots), written one row higher: symmetric triangles with a gap between rows of trees.",
+  "bytes": 250,
+  "free": 6,
+  "asm": "visual  lda pos0\n        and #7\n        eor #7\n        tay\n        lda glyph\n        asl\n        lsr glyph\n        eor glyph               ; rule 90: (g<<1) ^ (g>>1)\n        cpy #7\n        bne +\n        lda lfsr\n        and #$11\n+       sta glyph\n        sta $38ff,y\n",
+  "metrics": {
+   "empty": 0.138,
+   "join": 0.435,
+   "fill": 0.152
+  }
+ },
+ {
+  "id": "L",
+  "title": "Rule 90, gaps",
+  "intro": false,
+  "rule": "r90",
+  "seed": 17,
+  "mask": 126,
+  "blankrow": true,
+  "feed": false,
+  "note": "As K, plus the outer columns masked off: every tree in its own frame.",
+  "bytes": 252,
+  "free": 4,
+  "asm": "visual  lda pos0\n        and #7\n        eor #7\n        tay\n        lda glyph\n        asl\n        lsr glyph\n        eor glyph               ; rule 90: (g<<1) ^ (g>>1)\n        cpy #7\n        bne +\n        lda lfsr\n        and #$11\n+       sta glyph\n        and #$7e\n        sta $38ff,y\n",
+  "metrics": {
+   "empty": 0.147,
+   "join": 0,
+   "fill": 0.116
+  }
+ },
+ {
+  "id": "I",
+  "title": "First version (texture)",
+  "intro": false,
+  "rule": "r102",
+  "seed": null,
+  "mask": null,
+  "blankrow": false,
+  "feed": true,
+  "note": "The first Phase 3 version: the LFSR is mixed into every row. A dense woven texture.",
+  "bytes": 242,
+  "free": 14,
+  "asm": "visual  lda pos0\n        and #7\n        eor #7\n        tay\n        lda glyph\n        asl\n        eor glyph               ; rule 102: (g<<1) ^ g\n        eor lfsr\n+       sta glyph\n        sta $3900,y\n",
+  "metrics": {
+   "empty": 0,
+   "join": 0.989,
+   "fill": 0.499
+  }
+ },
+ {
+  "id": "J",
+  "title": "First release + gaps",
+  "intro": false,
+  "rule": "r102",
+  "seed": 17,
+  "mask": 126,
+  "blankrow": true,
+  "feed": false,
+  "note": "The first release's rule and seed, with the blank row and the column mask.",
+  "bytes": 250,
+  "free": 6,
+  "asm": "visual  lda pos0\n        and #7\n        eor #7\n        tay\n        lda glyph\n        asl\n        eor glyph               ; rule 102: (g<<1) ^ g\n        cpy #7\n        bne +\n        lda lfsr\n        and #$11\n+       sta glyph\n        and #$7e\n        sta $38ff,y\n",
+  "metrics": {
+   "empty": 0.147,
+   "join": 0,
+   "fill": 0.145
+  }
+ }
+]

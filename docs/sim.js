@@ -1,6 +1,6 @@
-// GERMINATE visual study: a JavaScript mirror of the intro's per-sixteenth
-// visual code, for every variant spec in variants.json. Used by the study page
-// and by tools/check-study.mjs, which compares it with the emulator.
+// GERMINATE visual variants: a JavaScript mirror of the intro's per-sixteenth
+// visual code, for every variant spec in variants.json. The site draws the
+// variant previews with it; tools/check-study.mjs compares it with the emulator.
 (function (root) {
   // section seeds, as in src/germinate.asm
   const SEEDS = [0x00, 0x13, 0x98, 0xc2, 0xc4, 0xa2, 0x48, 0xae];
