@@ -117,7 +117,7 @@
     <div class="card"><b>The script is 8 bytes</b>
       <p>Each section is just its seed. Bits 4–6 of the seed are the melody's waveform and bit 7 turns the bass on. Seed 0 keeps the LFSR silent: that is the opening section, SEED.</p></div>
     <div class="card"><b>1000 trees from 8 bytes</b>
-      <p>The font is moved to RAM, so every blank cell is drawn from the same 8 bytes. On each half-bar downbeat the melody plants one or two dots; the rows above grow by rule 90, an upright Sierpinski tree. The bottom row and the side columns stay empty, so the trees never touch. The border colour is the section.</p></div>
+      <p>The font is moved to RAM, so every blank cell is drawn from the same 8 bytes. On each half-bar downbeat the melody plants one or two dots; the rows above grow by rule 90 into a symmetric Sierpinski tree that fans out upward. The bottom row and the side columns stay empty, so the trees never touch. The border colour is the section.</p></div>
     <div class="card"><b>Fitting in 256 bytes</b>
       <p>Variables in zero page, and the frame counter borrows the Kernal's keyboard-buffer count, which is 0 after RUN; the interrupt routine placed at <code>$0831</code> so one write to the vector installs it; one value doing several jobs (<code>$08</code>, <code>$1f</code>). The first readable version was 296 bytes, without visuals.</p></div>
   </div>

@@ -2,7 +2,7 @@
 
 A 256-byte intro for the Commodore 64: a baião that sprouts from a seed. It runs on a real C64, in VICE, and in the browser.
 
-**Live:** https://saulofilho.github.io/germinate-c64/ — run it, pick one of twelve visual variants, listen to the 8580 and 6581 recordings, download the `.prg` or the `.sid`.
+**Live:** https://saulofilho.github.io/germinate-c64/ — run it, pick one of twelve visual variants, listen to the 8580 and 6581 recordings, download the `.prg` or the `.sid`, or read the [paper](https://saulofilho.github.io/germinate-c64/paper/).
 
 ## What it is
 
@@ -10,7 +10,7 @@ A 256-byte intro for the Commodore 64: a baião that sprouts from a seed. It run
 
 - **Music.** The Kernal's 60 Hz interrupt drives a 9-bit counter of sixteenth notes (100 bpm, 32 bars, 8 sections). Voice 1 plays a zabumba groove (3+3+2): a triangle kick that falls onto the bass note, then sawtooth bass on D, D, C, B. Voice 2 plays a melody in D mixolydian picked by an 8-bit LFSR, reseeded every two bars with the section's seed. The low-pass filter opens over the whole piece.
 - **The script is 8 bytes.** Each section is one seed: its bits also choose the melody waveform and whether the bass plays. Seed 0 keeps the opening section silent.
-- **Visuals.** The font is moved to RAM, so every blank cell on screen is drawn from the same 8 bytes. On each half-bar downbeat the melody plants a seed; the rows above grow by rule 90 into an upright Sierpinski tree, with an empty bottom row and side columns so the 1000 copies never touch. The border colour is the section.
+- **Visuals.** The font is moved to RAM, so every blank cell on screen is drawn from the same 8 bytes. On each half-bar downbeat the melody plants a seed; the rows above grow by rule 90 into a symmetric Sierpinski tree that fans out upward, with an empty bottom row and side columns so the 1000 copies never touch. The border colour is the section.
 
 ## Paper
 
@@ -22,6 +22,15 @@ Every figure is drawn by `tools/paper-figures.py` from the build, `docs/variants
 make paper-audio   # once: 82-second renders in VICE (8580, 6581) and the browser emulator
 make paper         # figures + docs/paper/germinate-paper.pdf
 ```
+
+`make paper-audio` takes about 3–4 minutes (two 82-second recordings in real time, then a fast one). Its log has lines like `Main CPU: Error - cycle limit reached.` and `DriveROM: Error - ... not found`: they are normal, VICE stops at the requested length and probes file formats before it loads the `.prg`.
+
+What the paper measured:
+
+- Melody notes, stored as 8-bit frequency high bytes, are within 14 cents of equal temperament; the bass notes within 0.4 cents (PAL clock).
+- The LFSR (taps `$B8`) has the full period of 255.
+- Over the whole piece, VICE 8580 and 6581 follow each other almost exactly (correlation 0.995 for loudness per bar, 0.999 for brightness). The browser emulator follows the shape (0.88) but is about 1.5× louder and half as bright, so the music is composed by ear in VICE.
+- Brightness rises about 7× when the pulse melody enters (STEM) and about 2× again with the sawtooth an octave up (FLOWER).
 
 ## Visual variants
 
@@ -50,6 +59,8 @@ Needs [64tass](https://tass64.sourceforge.net/), [VICE](https://vice-emu.sourcef
 ```bash
 brew install tass64 vice emscripten
 ```
+
+Run every `make` command from this folder (`germinate-c64/`), where the Makefile is; elsewhere `make` answers `No rule to make target`.
 
 | Command | What it does |
 |---|---|
