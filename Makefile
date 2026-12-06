@@ -10,6 +10,8 @@
 #   make release        germinate.prg + .sid + OGG recordings into docs/
 #   make compare P=germinate SECONDS=60
 #                       VICE 8580 + 6581 vs the browser emulator, bar by bar
+#   make paper          figures + PDF of the paper (docs/paper/); make paper-audio first
+#                       to record the full-length renders its audio figure uses
 
 ASM     ?= 64tass
 VICE    ?= x64sc
@@ -128,4 +130,16 @@ roms:
 clean:
 	rm -rf build
 
-.PHONY: all run capture web emu emu-node compare sid audio release openroms roms clean
+.PHONY: all run capture web emu emu-node compare sid audio release openroms roms clean paper paper-audio
+
+# The paper (docs/paper/): figures from the build and the renders, then a PDF
+# printed by headless Chrome from the HTML page.
+paper: build/germinate.prg
+	python3 tools/paper-figures.py
+	node tools/paper-pdf.mjs file://$(CURDIR)/docs/paper/index.html docs/paper/germinate-paper.pdf build/chrome-prof-paper
+
+# Full-length renders (82 s) for the paper's audio figure
+paper-audio: build/germinate.prg build/emu-node.cjs
+	$(MAKE) -s capture P=germinate SID=8580 SECONDS=82
+	$(MAKE) -s capture P=germinate SID=6581 SECONDS=82
+	node tools/render-emu.mjs build/emu-node.cjs build/germinate.prg build/germinate-web-full.wav 82

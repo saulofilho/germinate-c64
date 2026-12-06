@@ -1,0 +1,59 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 470 262' width='470' height='262' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='10' fill='#111'>
+<rect x='38.00' y='10.00' width='420.00' height='92.00' fill='#fafafa' stroke='#ccc' stroke-width='0.5'/>
+<rect x='38.00' y='104.00' width='52.50' height='4.00' fill='#000000' stroke='#999' stroke-width='0.3'/>
+<rect x='90.50' y='104.00' width='52.50' height='4.00' fill='#ffffff' stroke='#999' stroke-width='0.3'/>
+<line x1='90.50' y1='10.00' x2='90.50' y2='102.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<rect x='143.00' y='104.00' width='52.50' height='4.00' fill='#68372b' stroke='#999' stroke-width='0.3'/>
+<line x1='143.00' y1='10.00' x2='143.00' y2='102.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<rect x='195.50' y='104.00' width='52.50' height='4.00' fill='#70a4b2' stroke='#999' stroke-width='0.3'/>
+<line x1='195.50' y1='10.00' x2='195.50' y2='102.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<rect x='248.00' y='104.00' width='52.50' height='4.00' fill='#6f3d86' stroke='#999' stroke-width='0.3'/>
+<line x1='248.00' y1='10.00' x2='248.00' y2='102.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<rect x='300.50' y='104.00' width='52.50' height='4.00' fill='#588d43' stroke='#999' stroke-width='0.3'/>
+<line x1='300.50' y1='10.00' x2='300.50' y2='102.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<rect x='353.00' y='104.00' width='52.50' height='4.00' fill='#352879' stroke='#999' stroke-width='0.3'/>
+<line x1='353.00' y1='10.00' x2='353.00' y2='102.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<rect x='405.50' y='104.00' width='52.50' height='4.00' fill='#b8c76f' stroke='#999' stroke-width='0.3'/>
+<line x1='405.50' y1='10.00' x2='405.50' y2='102.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<text x='34.0' y='105.0' font-size='7' text-anchor='end' font-weight='normal' fill='#666' >0</text>
+<text x='34.0' y='82.0' font-size='7' text-anchor='end' font-weight='normal' fill='#666' >2</text>
+<text x='34.0' y='59.0' font-size='7' text-anchor='end' font-weight='normal' fill='#666' >4</text>
+<text x='34.0' y='36.0' font-size='7' text-anchor='end' font-weight='normal' fill='#666' >6</text>
+<text x='34.0' y='13.0' font-size='7' text-anchor='end' font-weight='normal' fill='#666' >8</text>
+<text x='8.0' y='56.0' font-size='8' text-anchor='middle' font-weight='normal' fill='#333' transform='rotate(-90 8 56.0)'>loudness (rms %)</text>
+<polyline points='44.6,91.0 57.7,88.7 70.8,88.8 83.9,88.7 97.1,66.5 110.2,65.3 123.3,66.5 136.4,65.3 149.6,62.2 162.7,61.0 175.8,62.0 188.9,60.9 202.1,53.2 215.2,46.6 228.3,53.2 241.4,46.7 254.6,48.2 267.7,48.4 280.8,48.0 293.9,48.1 307.1,62.6 320.2,63.3 333.3,62.7 346.4,63.8 359.6,59.0 372.7,56.5 385.8,59.1 398.9,56.4 412.1,64.7 425.2,63.3 438.3,64.4 451.4,63.6' fill='none' stroke='#352879' stroke-width='1.4'/>
+<polyline points='44.6,83.0 57.7,84.7 70.8,85.2 83.9,85.9 97.1,57.8 110.2,56.9 123.3,58.1 136.4,57.0 149.6,54.0 162.7,53.2 175.8,54.6 188.9,52.8 202.1,42.3 215.2,34.2 228.3,42.4 241.4,34.3 254.6,35.8 267.7,37.0 280.8,35.4 293.9,36.3 307.1,55.2 320.2,56.6 333.3,55.6 346.4,56.8 359.6,49.4 372.7,44.8 385.8,49.1 398.9,44.7 412.1,57.5 425.2,56.3 438.3,57.4 451.4,56.8' fill='none' stroke='#6fa0d0' stroke-width='1.4'/>
+<polyline points='44.6,68.9 57.7,76.8 70.8,77.2 83.9,58.5 97.1,35.7 110.2,47.4 123.3,34.1 136.4,46.6 149.6,40.7 162.7,45.9 175.8,40.9 188.9,35.3 202.1,27.9 215.2,23.8 228.3,28.1 241.4,21.4 254.6,25.9 267.7,27.4 280.8,26.6 293.9,39.8 307.1,43.2 320.2,49.1 333.3,42.9 346.4,44.0 359.6,26.3 372.7,30.3 385.8,26.3 398.9,32.4 412.1,41.6 425.2,47.8 438.3,41.9 451.4,63.4' fill='none' stroke='#c0602a' stroke-width='1.4'/>
+<rect x='38.00' y='128.00' width='420.00' height='92.00' fill='#fafafa' stroke='#ccc' stroke-width='0.5'/>
+<rect x='38.00' y='222.00' width='52.50' height='4.00' fill='#000000' stroke='#999' stroke-width='0.3'/>
+<rect x='90.50' y='222.00' width='52.50' height='4.00' fill='#ffffff' stroke='#999' stroke-width='0.3'/>
+<line x1='90.50' y1='128.00' x2='90.50' y2='220.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<rect x='143.00' y='222.00' width='52.50' height='4.00' fill='#68372b' stroke='#999' stroke-width='0.3'/>
+<line x1='143.00' y1='128.00' x2='143.00' y2='220.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<rect x='195.50' y='222.00' width='52.50' height='4.00' fill='#70a4b2' stroke='#999' stroke-width='0.3'/>
+<line x1='195.50' y1='128.00' x2='195.50' y2='220.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<rect x='248.00' y='222.00' width='52.50' height='4.00' fill='#6f3d86' stroke='#999' stroke-width='0.3'/>
+<line x1='248.00' y1='128.00' x2='248.00' y2='220.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<rect x='300.50' y='222.00' width='52.50' height='4.00' fill='#588d43' stroke='#999' stroke-width='0.3'/>
+<line x1='300.50' y1='128.00' x2='300.50' y2='220.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<rect x='353.00' y='222.00' width='52.50' height='4.00' fill='#352879' stroke='#999' stroke-width='0.3'/>
+<line x1='353.00' y1='128.00' x2='353.00' y2='220.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<rect x='405.50' y='222.00' width='52.50' height='4.00' fill='#b8c76f' stroke='#999' stroke-width='0.3'/>
+<line x1='405.50' y1='128.00' x2='405.50' y2='220.00' stroke='#e2e2e2' stroke-width='0.5'/>
+<text x='34.0' y='223.0' font-size='7' text-anchor='end' font-weight='normal' fill='#666' >0.0</text>
+<text x='34.0' y='200.0' font-size='7' text-anchor='end' font-weight='normal' fill='#666' >0.1</text>
+<text x='34.0' y='177.0' font-size='7' text-anchor='end' font-weight='normal' fill='#666' >0.2</text>
+<text x='34.0' y='154.0' font-size='7' text-anchor='end' font-weight='normal' fill='#666' >0.3</text>
+<text x='34.0' y='131.0' font-size='7' text-anchor='end' font-weight='normal' fill='#666' >0.4</text>
+<text x='8.0' y='174.0' font-size='8' text-anchor='middle' font-weight='normal' fill='#333' transform='rotate(-90 8 174.0)'>brightness (hf)</text>
+<polyline points='44.6,219.9 57.7,219.9 70.8,219.9 83.9,219.9 97.1,216.8 110.2,217.1 123.3,216.8 136.4,217.1 149.6,216.7 162.7,216.7 175.8,216.7 188.9,216.6 202.1,198.3 215.2,197.0 228.3,198.4 241.4,197.0 254.6,199.7 267.7,197.7 280.8,199.8 293.9,198.0 307.1,178.3 320.2,181.3 333.3,178.2 346.4,180.5 359.6,152.5 372.7,165.3 385.8,152.2 398.9,165.4 412.1,185.8 425.2,183.4 438.3,186.0 451.4,183.3' fill='none' stroke='#352879' stroke-width='1.4'/>
+<polyline points='44.6,219.8 57.7,219.9 70.8,219.9 83.9,219.9 97.1,216.8 110.2,217.0 123.3,216.8 136.4,217.0 149.6,216.8 162.7,216.7 175.8,216.6 188.9,216.6 202.1,198.1 215.2,196.6 228.3,197.9 241.4,196.6 254.6,199.6 267.7,197.0 280.8,199.9 293.9,197.3 307.1,175.9 320.2,178.2 333.3,175.5 346.4,177.9 359.6,150.7 372.7,166.7 385.8,151.8 398.9,166.8 412.1,184.0 425.2,181.2 438.3,184.2 451.4,180.5' fill='none' stroke='#6fa0d0' stroke-width='1.4'/>
+<polyline points='44.6,220.0 57.7,220.0 70.8,220.0 83.9,219.2 97.1,218.9 110.2,219.1 123.3,219.0 136.4,219.1 149.6,218.5 162.7,218.9 175.8,218.5 188.9,214.9 202.1,205.4 215.2,211.3 228.3,205.2 241.4,211.6 254.6,205.9 267.7,210.1 280.8,205.8 293.9,204.7 307.1,197.2 320.2,199.2 333.3,197.3 346.4,185.6 359.6,196.1 372.7,192.7 385.8,196.2 398.9,204.4 412.1,199.5 425.2,206.4 438.3,199.5 451.4,205.8' fill='none' stroke='#c0602a' stroke-width='1.4'/>
+<line x1='38.00' y1='235.00' x2='54.00' y2='235.00' stroke='#352879' stroke-width='2'/>
+<text x='58.0' y='238.0' font-size='8' text-anchor='start' font-weight='normal' fill='#333' >VICE 8580</text>
+<line x1='158.00' y1='235.00' x2='174.00' y2='235.00' stroke='#6fa0d0' stroke-width='2'/>
+<text x='178.0' y='238.0' font-size='8' text-anchor='start' font-weight='normal' fill='#333' >VICE 6581</text>
+<line x1='278.00' y1='235.00' x2='294.00' y2='235.00' stroke='#c0602a' stroke-width='2'/>
+<text x='298.0' y='238.0' font-size='8' text-anchor='start' font-weight='normal' fill='#333' >browser (floooh)</text>
+<text x='458.0' y='238.0' font-size='8' text-anchor='end' font-weight='normal' fill='#666' >bar →</text>
+</svg>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GERMINATE: A Baião That Grows in 252 Bytes</title>
+<meta name="description" content="A technical paper on GERMINATE, a 252-byte Commodore 64 intro where one clock and one LFSR drive both the music and a cellular-automaton glyph.">
+<link rel="canonical" href="https://saulofilho.github.io/germinate-c64/paper/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="GERMINATE: A Baião That Grows in 252 Bytes">
+<meta property="og:description" content="Paper: music and growth from one clock, one LFSR and eight bytes of script, on a Commodore 64.">
+<meta property="og:image" content="https://saulofilho.github.io/germinate-c64/share.png">
+<link rel="stylesheet" href="paper.css">
+</head>
+<body>
+<article>
+
+<header>
+  <h1>GERMINATE: A Baião That Grows in 252 Bytes</h1>
+  <p class="byline">saulofilho<br><a href="https://github.com/saulofilho/germinate-c64">github.com/saulofilho/germinate-c64</a></p>
+  <p class="pdf-link"><a href="germinate-paper.pdf">PDF</a> · <a href="../">run the intro</a></p>
+</header>
+
+<section class="abstract">
+<h2>Abstract</h2>
+<p>This paper describes GERMINATE, a Commodore 64 intro whose program file is 252 bytes long. In 76.8 seconds it plays a baião (a Brazilian dance rhythm) on the SID sound chip and grows a field of a thousand small trees on the screen. The design rests on three ideas. First, a single 9-bit counter of sixteenth notes gives the tempo, the bar, the section and the filter cutoff. Second, an 8-bit linear feedback shift register (LFSR) both chooses the melody and plants the seed of a rule-90 cellular automaton, so every branch that appears was a note that sounded. Third, the whole eight-section script is eight bytes: each section's LFSR seed also encodes the melody waveform and whether the bass plays. The automaton is drawn into one character of a font moved to RAM, so writing 8 bytes redraws all 1000 cells. We describe each part, report a measured study of twelve visual variants, compare the audio of two SID models and a browser emulator, and list what did not fit.</p>
+<p class="keywords"><b>Keywords:</b> sizecoding, demoscene, procedural music, cellular automata, linear feedback shift registers, Commodore 64, 6502.</p>
+</section>
+
+<div class="body">
+
+<h2><span>1</span>Introduction</h2>
+<p>In the demoscene, a <em>256-byte intro</em> is a program, counted with its load address, that must show and play something worth watching in no more than 256 bytes. There is no room for recorded sound, stored images or general-purpose routines: everything on screen and in the speakers is computed, usually by very few instructions that each do several jobs. The inspiration for this work is <em>A Mind Is Born</em> by Linus Åkesson [Åkesson 2017], a 256-byte C64 intro in which a slowly evolving piece of music and its visuals come from the same generator. GERMINATE shares that goal and its platform but none of its code, tables or musical material.</p>
+<p>The piece is a <em>baião</em>: a kick and a zabumba-style bass in a 3+3+2 groove, and a melody in D mixolydian, the mode most associated with the music of the Brazilian northeast. The image follows a single rule, kept through the whole project: <strong>everything that moves on screen comes from a sound event</strong>. The program opens on an empty screen and a heartbeat, the melody is born from a seed, and each melody downbeat plants a tree that grows one row per sixteenth note (Figure&nbsp;1).</p>
+
+<figure class="wide" id="fig1">
+  <div class="shots">
+    <div><img src="fig/screen-root.png" alt="The C64 screen during ROOT: a grid of small light-blue trees on dark blue, red border"><span>ROOT (red border)</span></div>
+    <div class="zoom"><div style="background-image:url(fig/screen-root.png)"></div><span>detail, 4×</span></div>
+    <div><img src="fig/screen-leaf.png" alt="The C64 screen during LEAF: wider trees, purple border"><span>LEAF (purple border)</span></div>
+  </div>
+  <figcaption><b>Figure 1:</b> GERMINATE running in VICE (8580 SID). All 1000 cells show the same 8×8 glyph; the border colour is the section number.</figcaption>
+</figure>
+
+<p>The contributions are modest and practical. We show that (1) a single counter can carry all of a piece's time structure, (2) one LFSR can serve as melody generator, timbre modulator and visual seed at once, (3) control data can be hidden in the spare bits of seeds that are needed anyway, and (4) a font in RAM turns an 8-byte automaton into a full-screen image. We also show how small design choices were made by measurement rather than taste alone: the melody seeds by a scoring tool, and the glyph by a study of twelve complete, assembled variants.</p>
+
+<h2><span>2</span>Platform and Constraints</h2>
+<p>The Commodore 64 (1982) has a 6502-family CPU at 0.985&nbsp;MHz (PAL), 64&nbsp;KB of RAM, the VIC-II video chip and the SID sound chip [Commodore 1982]. The SID has three voices, each with four waveforms (triangle, sawtooth, pulse, noise), an ADSR envelope, and a shared resonant multimode filter. Two SID models exist, the 6581 and the 8580, whose filters differ noticeably; the intro must sound right on both. The VIC-II text mode shows 40×25 characters, each drawn from an 8×8 glyph in a font that can live in RAM.</p>
+<p>The rules GERMINATE follows are: at most 256 bytes in the <code>.prg</code> file including the 2-byte load address; nothing recorded; motion only from sound; it must run on real hardware, in VICE [VICE Team 2024], and in a web browser with one click. For the browser the site embeds the <code>floooh/chips</code> C64 emulator [Weissflog 2024] compiled to WebAssembly, and since Commodore's ROMs are copyrighted it boots the free MEGA65 Open ROMs [MEGA65 Project 2024]. That last choice is a constraint too: the intro may only call ROM entry points that both ROM sets provide.</p>
+<p>The program starts like any BASIC program, with a one-line stub <code>2026 SYS2061</code>. It uses the Kernal's own 60&nbsp;Hz timer interrupt as its clock and does all its work inside that interrupt.</p>
+
+<h2><span>3</span>One Clock</h2>
+<p>At 100 bpm, one sixteenth note lasts exactly 9 interrupts (9/60 s = 0.15 s), so no fractional timing is needed. A frame countdown triggers a <code>tick</code> every 9 frames, and each tick advances a 9-bit counter <code>pos</code> of sixteenths, 0 to 511. Everything else is derived from it:</p>
+<table class="tight">
+<tr><td>sixteenth in the half bar</td><td><code>pos &amp; 7</code></td></tr>
+<tr><td>bar within the section</td><td><code>(pos &gt;&gt; 4) &amp; 3</code></td></tr>
+<tr><td>section, 0–7</td><td><code>pos &gt;&gt; 6</code></td></tr>
+<tr><td>filter cutoff</td><td><code>pos &gt;&gt; 1</code></td></tr>
+</table>
+<p>512 sixteenths are 32 bars of 16, in eight sections of four bars: 76.8 seconds. When the counter wraps, the cutoff falls back to zero and the section to SEED, so the end of the piece closes the filter and returns to the empty screen without a single extra instruction. The 9th bit of the counter is never tested; it is only shifted into the cutoff (<code>lsr pos1 / ror</code>), which also gives the section in five more shifts.</p>
+<p>The frame countdown lives at <code>$c6</code>, the Kernal's keyboard buffer count. It is 0 right after <code>RUN</code>, and because the interrupt exits through <code>$ea7e</code>, skipping the keyboard scan, nothing else touches it again. That saves the code that would otherwise clear it.</p>
+
+<h2><span>4</span>Sound</h2>
+<h3>4.1 Voice 1: kick and zabumba</h3>
+<p>The zabumba pattern divides each half bar of eight sixteenths as 3+3+2, with hits on sixteenths 0, 3 and 6. On 0, voice 1 plays a kick: a triangle wave that starts near 600&nbsp;Hz and, every frame, moves halfway to the bass note,</p>
+<p class="eq"><i>k</i><sub><i>t</i>+1</sub> = (<i>k<sub>t</sub></i> + <i>b</i>) / 2,</p>
+<p>where <i>k</i> is the high byte of the oscillator frequency and <i>b</i> = 4 the high byte of every bass note. On the 6502 this is <code>lda kfh / adc #4 / ror</code>: the carry left over from earlier code makes the result up to half a step off, which is inaudible. On sixteenths 3 and 6 the same voice switches to a sawtooth and plays the bass note of the bar. The bass line is D2 D2 C2 B1, a falling line, chosen partly because all four notes share the frequency high byte 4: the table stores only four low bytes, and the kick glide needs no target variable.</p>
+
+<h3>4.2 Voice 2: an LFSR melody</h3>
+<p>Voice 2 is driven by an 8-bit Galois LFSR with taps <code>$B8</code>, clocked once per sixteenth. This register has the maximal period of 255 [Golomb 1967]. Its three low bits pick a scale degree of D mixolydian (D E F♯ A B C D′), with 0 meaning a rest, and its low nibble is written to the pulse-width register, so the timbre of a pulse wave changes from note to note at no cost.</p>
+<p>To save a table of 16-bit frequencies, the melody stores only the high byte of each note. On a PAL machine one high-byte step is 15.03&nbsp;Hz, coarse in the bass but fine around D5: Table&nbsp;1 shows that every note is within 14 cents of equal temperament, and an <code>asl</code> gives an exact octave for the last three sections.</p>
+
+<table id="tab1">
+<caption><b>Table 1:</b> Pitch error of the 8-bit melody notes and the 16-bit bass notes (PAL clock 985&thinsp;248&nbsp;Hz).</caption>
+<thead><tr><th>note</th><th>value</th><th>Hz</th><th>target</th><th>cents</th></tr></thead>
+<tbody>
+<tr><td>D5</td><td>39</td><td>586.3</td><td>587.3</td><td>−3.0</td></tr>
+<tr><td>E5</td><td>44</td><td>661.5</td><td>659.3</td><td>+5.8</td></tr>
+<tr><td>F♯5</td><td>49</td><td>736.7</td><td>740.0</td><td>−7.8</td></tr>
+<tr><td>A5</td><td>59</td><td>887.0</td><td>880.0</td><td>+13.7</td></tr>
+<tr><td>B5</td><td>66</td><td>992.2</td><td>987.8</td><td>+7.8</td></tr>
+<tr><td>C6</td><td>70</td><td>1052.4</td><td>1046.5</td><td>+9.7</td></tr>
+<tr><td>D6</td><td>78</td><td>1172.6</td><td>1174.7</td><td>−3.0</td></tr>
+<tr class="sep"><td>D2</td><td>1250</td><td>73.41</td><td>73.42</td><td>−0.2</td></tr>
+<tr><td>C2</td><td>1114</td><td>65.42</td><td>65.41</td><td>+0.4</td></tr>
+<tr><td>B1</td><td>1051</td><td>61.72</td><td>61.74</td><td>−0.4</td></tr>
+</tbody>
+</table>
+
+<h3>4.3 The filter</h3>
+<p>Voice 1 runs through the low-pass filter with full resonance, and the cutoff high byte is <code>pos &gt;&gt; 1</code>. The first kicks are muffled thumps; over the piece the heartbeat opens up. One value does two jobs at set-up: <code>$1f</code> is both the SID's mode/volume (low-pass, volume 15) and the VIC-II memory setting that moves the font to <code>$3800</code> (Section&nbsp;6).</p>
+
+<h2><span>5</span>The Script in Eight Bytes</h2>
+<p>Every two bars, the LFSR is reseeded with its section's seed, so each section plays one 32-step phrase twice. A seed is needed for each section anyway; GERMINATE makes its bits do more. Bits 4–6 of the seed are written straight to the voice's control register as the waveform (<code>$10</code> triangle, <code>$20</code> sawtooth, <code>$40</code> pulse), and bit 7 turns the bass on. The section's whole behaviour is therefore one byte (Figure&nbsp;2).</p>
+
+<figure class="wide" id="fig2">
+  <img src="fig/score.svg" alt="Score of the eight sections: piano roll of each 2-bar phrase, waveform, bass, octave and filter">
+  <figcaption><b>Figure 2:</b> The script. Top: the 2-bar phrase each seed plays (scale degree against sixteenth). Below: what the seed's spare bits select. The SEED section uses seed 0, which keeps the LFSR at 0 and the melody silent.</figcaption>
+</figure>
+
+<p>Seeds cannot be chosen freely for their bits alone; the phrase must also sound good. A small tool ranks all 255 non-zero seeds by a rough melodic score: a stable first note on the downbeat (tonic, fifth or octave), 15–35% rests, mostly steps of one or two scale degrees, a stable last note, at least five distinct notes, and no long runs of rests or repeated notes. The score is a filter, not a judge: the final seeds were picked by ear from the top of the ranking, among those whose upper bits gave the wanted waveform and bass. The chosen script, as bytes, is <code>00 13 98 C2 C4 A2 48 AE</code>.</p>
+
+<h2><span>6</span>Growth</h2>
+<h3>6.1 One glyph, a thousand cells</h3>
+<p>Clearing and redrawing 1000 screen cells every frame would cost far more code than the intro has. Instead, the program clears the screen once (Kernal <code>$e544</code>, which Open ROMs also provides), leaving every cell as character <code>$20</code>, the space. Writing <code>$1f</code> to <code>$d018</code> moves the font to RAM at <code>$3800</code>, so the space is now drawn from the eight bytes at <code>$3900</code>. Changing those eight bytes changes all 1000 cells at once.</p>
+
+<h3>6.2 Rule 90, one row per sixteenth</h3>
+<p>Each tick writes one row of the glyph, from the bottom up over the eight sixteenths of a half bar. On the downbeat, the row is a seed taken from the melody's LFSR: its two middle bits, <code>lfsr &amp; $18</code>, which give one dot, two dots or none. Each following row is the elementary cellular automaton rule&nbsp;90 [Wolfram 1983] applied to the row below,</p>
+<p class="eq"><i>g</i>′ = (<i>g</i> ≪ 1) ⊕ (<i>g</i> ≫ 1),</p>
+<p>which grows a symmetric Sierpinski triangle that fans out upward from its seed: a small tree (Figure&nbsp;3). Rule&nbsp;90 normally needs a temporary for the right shift; here the glyph variable is shifted in place, and the whole routine is 29 bytes:</p>
+<pre class="listing">visual  lda pos0
+        and #7
+        eor #7
+        tay          ; Y = 7 - sixteenth
+        lda glyph
+        asl          ; A = g &lt;&lt; 1
+        lsr glyph    ; glyph = g &gt;&gt; 1
+        eor glyph    ; rule 90
+        cpy #7
+        bne +
+        lda lfsr     ; downbeat: plant
+        and #$18     ;   the seed
++       sta glyph
+        and #$7e     ; mask the sides
+        sta $38ff,y  ; one row higher</pre>
+<p>Because the grow step, the bass and the kick all happen on sixteenths of the same half bar, the tree visibly sprouts on the kick and branches on the zabumba hits. The row index <code>Y</code> is reused by the bass code to find sixteenths 0, 3 and 6, so the beat test costs nothing extra.</p>
+
+<figure class="wide" id="fig3">
+  <img src="fig/growth.svg" alt="Eight 8x8 glyph frames growing a Sierpinski tree from two dots, and the tiled result">
+  <figcaption><b>Figure 3:</b> One half bar: the glyph after each of its eight sixteenths, from the planted seed to a full tree, and the same eight bytes tiled as they appear on screen.</figcaption>
+</figure>
+
+<h3>6.3 Gaps for free</h3>
+<p>A thousand identical copies of a glyph touch their neighbours whenever the glyph reaches its own edges, and the eye then reads stripes and grids instead of trees. Two details keep the trees apart. Rows are stored at <code>$38ff,y</code> instead of <code>$3900,y</code>, one row higher, so the glyph's bottom row is never written and stays empty; this costs nothing. And <code>and #$7e</code> masks off the outer columns, two bytes. Section&nbsp;8.1 shows these two details are what make the difference.</p>
+
+<h2><span>7</span>Fitting in 256 Bytes</h2>
+<p>The first readable version with music but no visuals was 296 bytes. Figure&nbsp;4 shows where the final 252 bytes go. The largest savings came from the following, in rough order of size:</p>
+<ul>
+<li><b>Variables in zero page</b> (<code>$f8</code>–<code>$fd</code>, free in both ROM sets), so every access is one byte shorter.</li>
+<li><b>Work, then count.</b> Counters start at 0 and are incremented at the end of the tick, so sixteenth 0 is a downbeat that reseeds the LFSR, replants the glyph and restarts the kick. No other variable needs an initial value.</li>
+<li><b>One counter</b> instead of separate step, bar and section counters (Section&nbsp;3).</li>
+<li><b>The interrupt at <code>$0831</code>.</b> Its low byte matches that of the Kernal's handler at <code>$ea31</code>, so installing it is a single write to the vector's high byte. That write is atomic, so no <code>sei</code>/<code>cli</code> is needed.</li>
+<li><b>Values with several jobs.</b> <code>$08</code> is the interrupt's high byte and both voices' attack/decay; <code>$1f</code> is the SID mode and the VIC memory setup; the seeds carry the script.</li>
+<li><b>Shared high bytes</b> for the bass, and 8-bit melody notes (Table&nbsp;1).</li>
+<li><b>A subroutine for the tick</b>, so every branch stays within the 6502's ±127-byte range.</li>
+</ul>
+<p>The initialisation must fit in the 36 bytes between the BASIC stub and <code>$0831</code>; it takes 35, plus one byte of padding. The intro uses no illegal opcodes and is not copied to zero page, both common sizecoding tricks still in reserve.</p>
+
+<figure id="fig4">
+  <img src="fig/bytes.svg" alt="Bar chart of the 252 bytes by routine">
+  <figcaption><b>Figure 4:</b> Byte map of the 252-byte file, from the assembler's labels.</figcaption>
+</figure>
+
+<h2><span>8</span>Results</h2>
+<h3>8.1 A measured choice of glyph</h3>
+<p>The first released glyph used rule 102, <i>g</i>′ = (<i>g</i> ≪ 1) ⊕ <i>g</i>, which grows a leaning triangle. On screen the copies merged into diagonal stripes and a grid. To choose a replacement, twelve variants were generated from small specifications (rule 102, 90 or 30; which LFSR bits seed the tree; empty bottom row; masked sides; or the LFSR fed into every row), each swapped into the real source and assembled, so each size is exact. Each variant was run in the emulator, its glyph checked against a JavaScript model at 48 moments (all equal), and measured over the whole piece:</p>
+<ul>
+<li><b>joins</b>: the share of time copies touch a neighbour, diagonals included;</li>
+<li><b>empty</b>: the share of time with no tree at all.</li>
+</ul>
+
+<figure id="fig5">
+  <img src="fig/variants.svg" alt="Twelve glyph variants with size, share of time touching, and share of time empty">
+  <figcaption><b>Figure 5:</b> The twelve visual variants, each a complete program. The glyph is drawn at a full-grown moment, four copies side by side, as on screen. Only variants with both an empty row and masked sides (F, G, H, J, L) never join. F has the least empty time among them and became the intro.</figcaption>
+</figure>
+
+<p>Figure&nbsp;5 shows a clear split. Without both gaps, the copies join 25–99% of the time, regardless of the rule. With both, they never join. Among the five separated variants, F (rule 90, two middle seed bits) is empty only 11% of the time against 36% for the single-dot seeds, and it is symmetric. It costs 252 bytes, four more than the rule-102 original.</p>
+
+<h3>8.2 The same piece on three SIDs</h3>
+<p>Full 82-second renders were made in VICE with the 8580 and 6581 filter models and in the browser emulator. For each bar, Figure&nbsp;6 plots loudness (RMS, % of full scale) and a brightness measure, the energy of the sample-to-sample difference divided by the signal's energy, which grows with high-frequency content.</p>
+
+<figure id="fig6">
+  <img src="fig/audio.svg" alt="Two line charts per bar: loudness and brightness for VICE 8580, VICE 6581 and the browser emulator">
+  <figcaption><b>Figure 6:</b> Loudness and brightness per bar, aligned on the first onset. The coloured strip marks the sections.</figcaption>
+</figure>
+
+<p>The script is audible in the numbers. Loudness triples when the melody enters (SPROUT); brightness is near zero while only the triangle melody plays, jumps about sevenfold when the pulse wave enters (STEM), and doubles again with the sawtooth an octave up (FLOWER). The two VICE models follow each other almost exactly: correlation 0.995 for loudness and 0.999 for brightness, with the 6581 about 1.2× louder. The browser emulator follows the shape (correlation 0.88 for both) but is about 1.5× louder and half as bright. Its SID is a single, simpler model. For that reason all composing was done by ear in VICE, and the browser version is the "click and listen" door, not the reference.</p>
+<p>Earlier, shorter tests of the first bass line (D2, C2, G2) measured its pitch by autocorrelation within 1 cent in VICE and within 3 cents in the browser, and confirmed that each section starts on the planned bar in all three renders.</p>
+
+<h3>8.3 Two ROM sets, one picture</h3>
+<p>The intro calls three ROM entry points: <code>$e544</code> (clear screen), <code>$ea31</code> (the default interrupt, by address) and <code>$ea7e</code> (acknowledge and return). With these, VICE produces identical audio with Commodore's ROMs and with the MEGA65 Open ROMs, and the browser starts the counter on time with the Open ROMs. Clearing the screen at start costs 3 bytes but makes every emulator and a real C64 begin from the same picture.</p>
+
+<h2><span>9</span>Limitations and Future Work</h2>
+<p>Several planned features did not fit. Voice 3 is unused: the plan had a noise shaker on the sixteenths. The background colour was to change per section, but light-blue trees almost vanished on purple and green, so only the border changes. The trees are identical in all 1000 cells; letting the melody choose <em>which</em> cells grow would need a second character and screen writes. The intro uses the Kernal's 60&nbsp;Hz timer, which is the same on PAL and NTSC machines, but the note tables assume the PAL clock, so on NTSC the music is about 65 cents sharp.</p>
+<p>The melody score in Section&nbsp;5 is crude and was only used to shortlist; a better model of what makes a baião phrase would let the seeds be searched for musical and visual quality together. The visual measures are also simple: they count touching copies but not how a tree reads as a tree. Finally, the browser emulator's single SID model sounds darker than either real chip; a reSID-based WebAssembly build would bring the "one click" version closer to the reference.</p>
+<p>Four bytes are free. Illegal opcodes such as <code>lax</code>, and copying the program to zero page, could free perhaps ten more, enough for the shaker.</p>
+
+<h2><span>10</span>Conclusion</h2>
+<p>GERMINATE fits a complete short piece, eight sections of music with its own image, in 252 bytes by making each part of the program serve several purposes: one counter is the whole of time, one shift register is melody, timbre and seed, eight seed bytes are the script, and one glyph is the screen. The visual choice that most changed the result, keeping a thousand copies apart, cost two bytes and was found by measuring twelve complete variants rather than by guessing. The source, the measurement tools and a browser version that runs the real program are public.</p>
+
+<h2 class="unnumbered">Acknowledgments</h2>
+<p>Thanks to Linus Åkesson, whose <em>A Mind Is Born</em> and its write-up started this project; to Andre Weissflog for the <code>chips</code> emulators; to the MEGA65 project, Paul Gardner-Stephen and Roman Standzikowski, for the Open ROMs; and to the VICE and 64tass developers. The paper's structure follows Karl Sims's <em>Evolving Virtual Creatures</em> [Sims 1994].</p>
+
+<h2 class="unnumbered">References</h2>
+<ol class="refs">
+<li>Åkesson, L. 2017. A Mind Is Born. 256-byte Commodore 64 intro, Revision 2017. Technical write-up at linusakesson.net/scene/a-mind-is-born.</li>
+<li>Commodore Business Machines. 1982. <em>Commodore 64 Programmer's Reference Guide</em>. Howard W. Sams.</li>
+<li>Golomb, S. W. 1967. <em>Shift Register Sequences</em>. Holden-Day.</li>
+<li>MEGA65 Project. 2024. Open ROMs: free replacement ROMs for the Commodore 64. github.com/MEGA65/open-roms.</li>
+<li>Sims, K. 1994. Evolving Virtual Creatures. In <em>Proceedings of SIGGRAPH '94</em>, ACM, 15–22.</li>
+<li>VICE Team. 2024. VICE, the Versatile Commodore Emulator. vice-emu.sourceforge.io.</li>
+<li>Weissflog, A. 2024. chips: 8-bit chip and system emulators in standalone C headers. github.com/floooh/chips.</li>
+<li>Wolfram, S. 1983. Statistical Mechanics of Cellular Automata. <em>Reviews of Modern Physics</em> 55, 3, 601–644.</li>
+</ol>
+
+<p class="repro"><b>Reproducing this paper.</b> <code>make</code> builds the intro; <code>make paper</code> redraws the figures from the build and the renders (<code>tools/paper-figures.py</code>) and prints this page to PDF (<code>tools/paper-pdf.mjs</code>). The variant study is <code>tools/visual-study.py</code> and <code>tools/check-study.mjs</code>; the seed ranking is <code>tools/seeds.py</code>.</p>
+
+</div>
+</article>
+</body>
+</html>

@@ -144,6 +144,12 @@ The budget is reviewed every phase with `tools/size.py`.
 - `make release` rebuilds the `.prg`, the `.sid` and the recordings into `docs/`.
 - Not done, moved to Phase 6: a video capture (no ffmpeg here), and a 6581/8580 switch in the browser (the floooh SID has a single model).
 
+**Paper: DONE 2026-12-06**
+- `docs/paper/` (HTML, two columns in print, after Karl Sims's SIGGRAPH '94 paper) and `docs/paper/germinate-paper.pdf` (5 pages, letter). Sections: introduction, platform, one clock, sound, the 8-byte script, growth, fitting in 256 bytes, results, limitations, conclusion.
+- Figures drawn by `tools/paper-figures.py` (standard library only): screen shots from VICE, the score, the glyph over one half bar, the byte map from the labels, the twelve variants, and loudness/brightness per bar.
+- New measurements for it: melody notes within 14 cents of equal temperament and bass within 0.4 cents (PAL clock); the LFSR period is 255; over 82-second renders VICE 8580 and 6581 correlate 0.995 (loudness) and 0.999 (brightness), the browser emulator 0.88/0.88, ~1.5× louder and half as bright.
+- `make paper-audio` records the renders, `make paper` redraws the figures and prints the PDF. The site footer links to the paper.
+
 **Phase 6: release**
 - Video capture for YouTube and the competition (install ffmpeg; record in VICE).
 - Final by-ear review on both SID models; tune seeds or tempo if needed.

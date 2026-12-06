@@ -12,6 +12,17 @@ A 256-byte intro for the Commodore 64: a baião that sprouts from a seed. It run
 - **The script is 8 bytes.** Each section is one seed: its bits also choose the melody waveform and whether the bass plays. Seed 0 keeps the opening section silent.
 - **Visuals.** The font is moved to RAM, so every blank cell on screen is drawn from the same 8 bytes. On each half-bar downbeat the melody plants a seed; the rows above grow by rule 90 into an upright Sierpinski tree, with an empty bottom row and side columns so the 1000 copies never touch. The border colour is the section.
 
+## Paper
+
+[docs/paper/](docs/paper/index.html) is a short technical paper on the intro, in the format of a 1990s SIGGRAPH paper: the clock, the sound, the 8-byte script, the glyph, the byte budget, the visual study and an audio comparison of VICE 8580, VICE 6581 and the browser emulator. On the site: https://saulofilho.github.io/germinate-c64/paper/ ([PDF](docs/paper/germinate-paper.pdf)).
+
+Every figure is drawn by `tools/paper-figures.py` from the build, `docs/variants.json` and full-length renders, and the PDF is printed from the HTML by headless Chrome (`tools/paper-pdf.mjs`):
+
+```bash
+make paper-audio   # once: 82-second renders in VICE (8580, 6581) and the browser emulator
+make paper         # figures + docs/paper/germinate-paper.pdf
+```
+
 ## Visual variants
 
 The site lets you run any of twelve ways to grow the glyph, each a complete `.prg` of 256 bytes or less (`docs/prg/variants/`). They were compared with real numbers before choosing the intro's:
@@ -53,6 +64,7 @@ brew install tass64 vice emscripten
 | `python3 tools/seeds.py` | ranks the 255 LFSR seeds by a rough melodic score (`--show 13 98` prints phrases) |
 | `python3 tools/visual-study.py` | rebuilds the visual variants and `docs/variants.json` |
 | `node tools/check-study.mjs` | checks the variants against the emulator and measures them |
+| `make paper-audio` / `make paper` | full-length renders for the paper / its figures and PDF |
 
 Then serve `docs/` (for example `python3 -m http.server --directory docs`) and open `index.html`. `?v=C` starts on a variant, `?prg=hello` runs another program (`src/hello.asm` is the 76-byte Phase 0 test), `?noboot` skips the loading screen.
 
