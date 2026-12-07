@@ -76,6 +76,7 @@ Run every `make` command from this folder (`germinate-c64/`), where the Makefile
 | `python3 tools/visual-study.py` | rebuilds the visual variants and `docs/variants.json` |
 | `node tools/check-study.mjs` | checks the variants against the emulator and measures them |
 | `make paper-audio` / `make paper` | full-length renders for the paper / its figures and PDF |
+| `node tools/make-film.mjs` | 15-second 1920×1080 promo film in `build/film/`: the emulator's picture with the VICE 8580 sound, cut on the beat (needs ffmpeg and `make paper-audio`) |
 
 Then serve `docs/` (for example `python3 -m http.server --directory docs`) and open `index.html`. `?v=C` starts on a variant, `?prg=hello` runs another program (`src/hello.asm` is the 76-byte Phase 0 test), `?noboot` skips the loading screen.
 
