@@ -2,6 +2,8 @@
 
 A 256-byte intro for the Commodore 64: a baião that sprouts from a seed. It runs on a real C64, in VICE, and in the browser.
 
+![The GERMINATE title card in Commodore 64 colours, with a plant growing from a seed](docs/share.png)
+
 **Live:** https://saulofilho.github.io/germinate-c64/ — run it, pick one of twelve visual variants, listen to the 8580 and 6581 recordings, download the `.prg` or the `.sid`, or read the [paper](https://saulofilho.github.io/germinate-c64/paper/).
 
 ## What it is
