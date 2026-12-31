@@ -7,6 +7,7 @@
 <meta name="description" content="A 256-byte Commodore 64 intro: a baião that sprouts from a seed. Runs in the browser.">
 <link rel="canonical" href="https://saulofilho.github.io/germinate-c64/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#352879">
@@ -69,6 +70,7 @@
   @keyframes blink{50%{opacity:0}}
   @media (prefers-reduced-motion:reduce){.boot,.bootscr .cur{animation:none}}
 </style>
+<script defer src="pwa.js"></script>
 </head>
 <body>
 <div id="boot" class="boot" hidden aria-hidden="true"><div class="bootscr"><div id="boot-lines"></div></div></div>

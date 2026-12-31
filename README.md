@@ -54,6 +54,10 @@ How the numbers are made:
 - `python3 tools/visual-study.py` writes each variant's 6502 code from a small spec, swaps it into `src/germinate.asm` and assembles it, so every size is real. Variant F is byte-identical to `germinate.prg`.
 - `node tools/check-study.mjs` runs every variant in the emulator, checks its glyph against the JavaScript simulation in `docs/sim.js` at 48 moments (all equal), and measures joins, empty time and fill.
 
+## Install it
+
+GERMINATE is an app: install it from the browser menu ("Install", or "Add to Home Screen" on a phone) and it opens in its own window, also without internet. `sw.js` lists the files it keeps; it is generated, and needs a rebuild when a file is added, renamed or removed.
+
 ## Build
 
 Needs [64tass](https://tass64.sourceforge.net/), [VICE](https://vice-emu.sourceforge.io/) and, for the browser emulator, [Emscripten](https://emscripten.org/):
